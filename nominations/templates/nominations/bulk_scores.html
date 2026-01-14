@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% block title %}إدخال الدرجات{% endblock %}
+
+{% block content %}
+<style>
+  .page{ display:grid; gap:12px; }
+
+  .head{
+    padding:14px;
+    display:flex; gap:12px; flex-wrap:wrap;
+    align-items:flex-start; justify-content:space-between;
+  }
+  .title{
+    margin:0;
+    font-size:15px;
+    font-weight:650; /* ✅ بدل 900 */
+    letter-spacing:.2px;
+  }
+  .sub{ margin-top:6px; color:var(--mut); font-size:12.5px; font-weight:600; }
+
+  .kpis{
+    display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+    margin-top:8px;
+  }
+  .kpi{
+    border:1px solid var(--line);
+    background:rgba(15,23,42,.02);
+    border-radius:999px;
+    padding:7px 10px;
+    font-size:12px;
+    font-weight:650;
+    color:var(--txt);
+    display:inline-flex; gap:8px; align-items:center;
+  }
+  .kpi span{ color:var(--mut); font-weight:600; }
+
+  .tools{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .tools .btn{ height:36px; }
+
+  .pad{ padding:12px; }
+
+  /* Table shell */
+  .tableShell{
+    border-top:1px solid var(--line);
+    margin-top:10px;
+    padding-top:12px;
+  }
+  .scroll{
+    max-height: calc(100vh - 360px);
+    overflow:auto;
+    border-radius:14px;
+  }
+
+  table{
+    width:100%;
+    border-collapse:separate;
+    border-spacing:0 10px;  /* ✅ Row-cards */
+  }
+
+  thead th{
+    position:sticky; top:0; z-index:5;
+    text-align:right;
+    background:rgba(246,248,252,.92);
+    backdrop-filter: blur(10px);
+    border-bottom:1px solid var(--line);
+    padding:12px 12px;
+    color:var(--mut);
+    font-size:12.5px;
+    font-weight:600; /* ✅ خفيف */
+    white-space:nowrap;
+  }
+
+  tbody td{
+    padding:14px 12px;
+    background:#fff;
+    border:1px solid var(--line2);
+    border-left:none; border-right:none;
+    vertical-align:middle;
+  }
+  tbody tr td:first-child{
+    border-right:1px solid var(--line2);
+    border-top-right-radius:14px; border-bottom-right-radius:14px;
+  }
+  tbody tr td:last-child{
+    border-left:1px solid var(--line2);
+    border-top-left-radius:14px; border-bottom-left-radius:14px;
+  }
+  tbody tr:hover td{
+    box-shadow:0 14px 30px rgba(15,23,42,.06);
+    transform: translateY(-1px);
+    transition:.12s ease;
+  }
+
+  /* Candidate cell */
+  .cand{
+    display:flex; gap:12px; align-items:flex-start;
+    min-width:260px;
+  }
+  .avatar{
+    width:40px; height:40px;
+    border-radius:14px;
+    background:rgba(16,124,65,.10);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:650; /* ✅ */
+    color:var(--brand);
+    flex:0 0 auto;
+  }
+  .cand .name{
+    font-weight:650; /* ✅ بدل 900 */
+    font-size:14px;
+    line-height:1.35;
+  }
+  .meta{
+    margin-top:4px;
+    color:var(--mut);
+    font-size:12.5px;
+    font-weight:600;
+  }
+  .meta b{ font-weight:600; }
+
+  /* Inputs */
+  input.score{
+    height:34px;
+    width:110px;
+    border-radius:12px;
+    border:1px solid var(--line);
+    background:#fff;
+    padding:6px 10px;
+    font-weight:600;
+    font-size:13px;
+    transition: border-color .12s ease, box-shadow .12s ease;
+  }
+  input.score:focus{
+    border-color:rgba(16,124,65,.35);
+    box-shadow:0 0 0 4px rgba(16,124,65,.10);
+  }
+
+  .chip{
+    display:inline-flex; gap:6px; align-items:center;
+    border:1px solid var(--line);
+    background:rgba(15,23,42,.02);
+    padding:6px 10px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:650;
+    white-space:nowrap;
+  }
+
+  .actions{
+    display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+    margin-top:12px;
+  }
+
+  @media (max-width: 900px){
+    .scroll{ max-height: calc(100vh - 420px); }
+    input.score{ width:100px; }
+  }
+  @media (max-width: 640px){
+    .cand{ min-width:220px; }
+    input.score{ width:92px; }
+  }
+</style>
+
+<div class="page">
+
+  <div class="card pad">
+    <div class="head">
+      <div>
+        <div class="title">إدخال سريع للدرجات</div>
+        <div class="sub">يُعرض أول 200 طلب حسب آخر تحديث — استخدم الفلاتر لاختيار المؤهلين أو مرحلة المقابلة.</div>
+
+        <div class="kpis">
+          <div class="kpi"><span>عدد الطلبات:</span> {{ apps|length }}</div>
+          {% if only == "eligible" %}
+            <div class="kpi"><span>فلتر:</span> المؤهلين فقط</div>
+          {% elif only == "interview" %}
+            <div class="kpi"><span>فلتر:</span> مرحلة المقابلة</div>
+          {% else %}
+            <div class="kpi"><span>فلتر:</span> الكل</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="tools">
+        <a class="btn" href="?only=eligible">فقط المؤهلين</a>
+        <a class="btn" href="?only=interview">فقط مرحلة المقابلة</a>
+        <a class="btn" href="{% url 'nominations:bulk_scores' %}">الكل</a>
+      </div>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="tableShell">
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:44%">المرشح</th>
+                <th style="width:28%">الفرصة</th>
+                <th style="width:10%">ملف</th>
+                <th style="width:10%">مقابلة</th>
+                <th style="width:10%">المجموع</th>
+                <th style="width:110px">فتح</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {% for a in apps %}
+                <tr>
+                  <td>
+                    <div class="cand">
+                      <div class="avatar">{{ a.candidate.full_name|slice:":1" }}</div>
+                      <div>
+                        <div class="name">{{ a.candidate.full_name }}</div>
+                        <div class="meta">
+                          السجل: <b>{{ a.candidate.national_id }}</b> — {{ a.candidate.current_job }}
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td>
+                    <div style="font-weight:650;">{{ a.opportunity.name }}</div>
+                    <div class="meta">{{ a.opportunity.sector }}{% if a.opportunity.job_title %} — {{ a.opportunity.job_title }}{% endif %}</div>
+                  </td>
+
+                  <td>
+                    <input class="score" name="file_{{a.id}}" value="{{ a.file_score|default:'' }}" placeholder="0">
+                  </td>
+
+                  <td>
+                    <input class="score" name="interview_{{a.id}}" value="{{ a.interview_score|default:'' }}" placeholder="0">
+                  </td>
+
+                  <td>
+                    <span class="chip">مجموع: {{ a.total_score|default:"—" }}</span>
+                  </td>
+
+                  <td>
+                    <a class="btn solid" href="{% url 'nominations:application_detail' a.pk %}">فتح</a>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="6" style="padding:16px; background:#fff; border-radius:14px; border:1px solid var(--line); color:var(--mut); font-weight:600;">
+                    لا توجد بيانات.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="actions">
+          <button class="btn solid" type="submit">حفظ الكل</button>
+          <a class="btn" href="{% url 'nominations:applications_list' %}">رجوع</a>
+        </div>
+      </div>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

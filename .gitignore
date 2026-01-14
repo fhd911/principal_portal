@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# venv
+venv/
+.env
+
+# Django
+db.sqlite3
+media/
+
+# IDE / OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# (إذا عندك سطر يمنع الاكسل سابقًا، خل الاستثناء هذا)
+!nominations/management/commands/data/*.xlsx
+!nominations/management/commands/data/*.xls

@@ -1,0 +1,219 @@
+from __future__ import annotations
+
+from django.conf import settings
+from django.db import models
+from django.utils import timezone
+
+
+class TimeStampedModel(models.Model):
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        abstract = True
+
+
+class Candidate(TimeStampedModel):
+    national_id = models.CharField("السجل المدني", max_length=20, unique=True)
+    full_name = models.CharField("اسم المتقدم", max_length=255)
+    phone = models.CharField("الجوال", max_length=30, blank=True, default="")
+
+    current_job = models.CharField("العمل الحالي", max_length=100, blank=True, default="")
+    rank_title = models.CharField("الرتبة", max_length=100, blank=True, default="")
+    specialization = models.CharField("التخصص", max_length=120, blank=True, default="")
+    start_date_text = models.CharField("تاريخ المباشرة", max_length=30, blank=True, default="")
+
+    candidate_school = models.CharField("مدرسة المتقدم", max_length=255, blank=True, default="")
+    candidate_sector = models.CharField("قطاع المتقدم", max_length=255, blank=True, default="")
+
+    admin_experience_text = models.CharField("سبق العمل في الإدارة المدرسية", max_length=255, blank=True, default="")
+    years_manager = models.DecimalField("سنوات عمل مدير", max_digits=6, decimal_places=2, null=True, blank=True)
+    years_deputy = models.DecimalField("سنوات عمل وكيل", max_digits=6, decimal_places=2, null=True, blank=True)
+
+    class Meta:
+        verbose_name = "مرشح"
+        verbose_name_plural = "المرشحون"
+
+    def __str__(self) -> str:
+        return f"{self.full_name} ({self.national_id})"
+
+
+class Opportunity(TimeStampedModel):
+    name = models.CharField("الفرصة (المدرسة)", max_length=255, unique=True)
+    sector = models.CharField("قطاع الفرصة", max_length=255, blank=True, default="")
+    job_title = models.CharField("الوظيفة المتقدم عليها", max_length=120, blank=True, default="")
+
+    is_open = models.BooleanField("مفتوحة", default=True)
+
+    class Meta:
+        verbose_name = "فرصة"
+        verbose_name_plural = "الفرص"
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Reason(models.Model):
+    """
+    مكتبة أسباب جاهزة (اختيار متعددة).
+    type:
+      - POS: أسباب ترشيح
+      - NEG: أسباب عدم ترشيح
+    """
+    POS = "POS"
+    NEG = "NEG"
+    TYPE_CHOICES = [(POS, "ترشيح"), (NEG, "عدم ترشيح")]
+
+    title = models.CharField("السبب", max_length=255, unique=True)
+    type = models.CharField("النوع", max_length=3, choices=TYPE_CHOICES, default=POS)
+    is_active = models.BooleanField("نشط", default=True)
+
+    class Meta:
+        verbose_name = "سبب"
+        verbose_name_plural = "الأسباب"
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class Application(TimeStampedModel):
+    DRAFT = "DRAFT"
+    REVIEW = "REVIEW"
+    ELIGIBLE = "ELIGIBLE"
+    NOT_ELIGIBLE = "NOT_ELIGIBLE"
+    INTERVIEW = "INTERVIEW"
+    NOMINATED = "NOMINATED"
+    REJECTED = "REJECTED"
+    APPROVED = "APPROVED"
+
+    STATUS_CHOICES = [
+        (DRAFT, "مسودة"),
+        (REVIEW, "تحت المراجعة"),
+        (ELIGIBLE, "مؤهل"),
+        (NOT_ELIGIBLE, "غير مؤهل"),
+        (INTERVIEW, "مرحلة المقابلة"),
+        (NOMINATED, "مرشح"),
+        (REJECTED, "مستبعد"),
+        (APPROVED, "معتمد نهائيًا"),
+    ]
+
+    candidate = models.ForeignKey(Candidate, on_delete=models.CASCADE, related_name="applications")
+    opportunity = models.ForeignKey(Opportunity, on_delete=models.CASCADE, related_name="applications")
+
+    status = models.CharField("الحالة", max_length=20, choices=STATUS_CHOICES, default=REVIEW)
+
+    # Eligibility flags
+    rule1_manager_or_was = models.BooleanField("شرط: مدير أو سبق له إدارة", default=False)
+    rule2_deputy_years = models.BooleanField("شرط: وكيل ≥ 3 سنوات", default=False)
+    eligible_auto = models.BooleanField("أهلية آلية", default=False)
+
+    # Override by senior management
+    override_enabled = models.BooleanField("تجاوز الإدارة العليا", default=False)
+    override_reason = models.TextField("سبب التجاوز", blank=True, default="")
+    override_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="overridden_apps",
+    )
+    override_at = models.DateTimeField(null=True, blank=True)
+
+    # Scores
+    file_score = models.DecimalField("درجة الملف", max_digits=6, decimal_places=2, null=True, blank=True)
+    interview_score = models.DecimalField("درجة المقابلة", max_digits=6, decimal_places=2, null=True, blank=True)
+    total_score = models.DecimalField("المجموع الكلي", max_digits=6, decimal_places=2, null=True, blank=True)
+
+    # Notes
+    notes = models.TextField("ملاحظات", blank=True, default="")
+
+    reasons = models.ManyToManyField(Reason, through="ApplicationReason", blank=True)
+
+    class Meta:
+        verbose_name = "طلب ترشيح"
+        verbose_name_plural = "طلبات الترشيح"
+        unique_together = [("candidate", "opportunity")]
+
+    def __str__(self) -> str:
+        return f"{self.candidate} -> {self.opportunity}"
+
+    def recompute_eligibility(self):
+        """
+        المطلوب:
+        - إذا كان المرشح مدير (حالي) => مؤهل
+        - أو إذا سبق له إدارة (سنوات مدير > 0) => مؤهل
+        - أو إذا كان وكيل وسنوات وكالته >= 3 => مؤهل
+        - لا يشترط اجتماع الشروط معًا (OR)
+        """
+        current = (self.candidate.current_job or "").strip()
+
+        # Rule 1: مدير حالي OR سبق له إدارة
+        is_current_manager = "مدير" in current
+        was_manager = (self.candidate.years_manager or 0) > 0
+        self.rule1_manager_or_was = bool(is_current_manager or was_manager)
+
+        # Rule 2: وكيل >= 3 سنوات (فقط إذا هو وكيل)
+        is_deputy = "وكيل" in current
+        self.rule2_deputy_years = bool(is_deputy and ((self.candidate.years_deputy or 0) >= 3))
+
+        # ✅ الأهلية: Rule1 OR Rule2
+        self.eligible_auto = bool(self.rule1_manager_or_was or self.rule2_deputy_years)
+
+    def recompute_total(self):
+        if self.file_score is None and self.interview_score is None:
+            self.total_score = None
+            return
+        fs = float(self.file_score or 0)
+        ins = float(self.interview_score or 0)
+        self.total_score = fs + ins
+
+
+class ApplicationReason(models.Model):
+    application = models.ForeignKey(Application, on_delete=models.CASCADE)
+    reason = models.ForeignKey(Reason, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "سبب للطلب"
+        verbose_name_plural = "أسباب الطلب"
+        unique_together = [("application", "reason")]
+
+
+class AuditLog(models.Model):
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="audit_logs")
+    action = models.CharField("الإجراء", max_length=120)
+    before = models.TextField("قبل", blank=True, default="")
+    after = models.TextField("بعد", blank=True, default="")
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "سجل تغييرات"
+        verbose_name_plural = "سجل التغييرات"
+        ordering = ["-at"]
+
+
+# ==========================================
+# Saved Views (حفظ الفلاتر كقوالب جاهزة)
+# ==========================================
+class SavedView(models.Model):
+    name = models.CharField("اسم العرض", max_length=120)
+    params = models.JSONField("المعلمات", default=dict, blank=True)  # GET params
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="saved_views",
+        verbose_name="أنشأ بواسطة",
+    )
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    is_shared = models.BooleanField("مشترك للجميع", default=False)
+
+    class Meta:
+        verbose_name = "عرض محفوظ"
+        verbose_name_plural = "العروض المحفوظة"
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return self.name

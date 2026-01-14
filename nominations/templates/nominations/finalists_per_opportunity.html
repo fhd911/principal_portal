@@ -1,0 +1,433 @@
+{% extends "nominations/base.html" %}
+{% block title %}المرشحون النهائيون لكل فرصة{% endblock %}
+
+{% block content %}
+<style>
+  .fp-wrap{ max-width:1240px; margin:0 auto; display:grid; gap:12px; }
+
+  .fp-hero{
+    padding:16px;
+    display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+    background: linear-gradient(135deg, rgba(16,124,65,.10), rgba(16,124,65,.03));
+    border:1px solid rgba(16,124,65,.18);
+  }
+  .fp-title{ margin:0; font-weight:var(--fwBold); font-size:16px; }
+  .fp-sub{ margin-top:6px; color:var(--mut); font-size:12.5px; }
+
+  .fp-actions{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:flex-end; }
+  .fp-actions .btn{ height:34px; }
+
+  .fp-filters{
+    padding:14px;
+    display:grid;
+    grid-template-columns: 1fr 260px auto;
+    gap:10px;
+    align-items:end;
+  }
+  .lbl{ display:block; font-size:12.5px; color:var(--mut); margin:0 0 6px; }
+  .in{
+    width:100%;
+    height:var(--btnH);
+    padding:0 12px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:#fff;
+  }
+  .in:focus{
+    border-color: rgba(16,124,65,.45);
+    box-shadow: 0 0 0 4px rgba(16,124,65,.10);
+  }
+  select.in{ padding-left:34px; }
+
+  /* KPIs */
+  .kpis{
+    display:grid;
+    grid-template-columns: repeat(4, minmax(0,1fr));
+    gap:10px;
+  }
+  .kpi{
+    padding:12px;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+  }
+  .kpi .t{ color:var(--mut); font-size:12.5px; }
+  .kpi .v{ font-weight:var(--fwBold); font-size:16px; }
+
+  .progress{
+    padding:12px 14px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+  }
+  .bar{
+    flex:1;
+    height:10px;
+    background:rgba(15,23,42,.06);
+    border-radius:999px;
+    overflow:hidden;
+    border:1px solid var(--line);
+  }
+  .fill{
+    height:100%;
+    width: var(--w, 0%);
+    background: linear-gradient(90deg, rgba(16,124,65,.85), rgba(16,124,65,.55));
+    border-radius:999px;
+  }
+  .pmeta{ color:var(--mut); font-size:12.5px; white-space:nowrap; }
+  .pmeta b{ color:var(--txt); font-weight:var(--fwMed); }
+
+  /* Breakdown cards */
+  .break{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:10px;
+  }
+  .bcard{ padding:12px; }
+  .bhead{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    margin-bottom:10px;
+  }
+  .btitle{ margin:0; font-weight:var(--fwBold); font-size:13.5px; }
+  .bsub{ color:var(--mut); font-size:12.5px; }
+  .mini{
+    width:100%;
+    border-collapse:separate;
+    border-spacing:0;
+    overflow:hidden;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:#fff;
+  }
+  .mini th, .mini td{
+    padding:10px 10px;
+    border-bottom:1px solid var(--line2);
+    font-size:12.5px;
+    text-align:right;
+    white-space:nowrap;
+  }
+  .mini th{
+    background:rgba(15,23,42,.03);
+    color:var(--mut);
+    font-weight:var(--fwBold);
+  }
+  .mini tr:last-child td{ border-bottom:none; }
+  .mini td strong{ font-weight:var(--fwBold); }
+
+  /* Cards grid */
+  .fp-grid{
+    display:grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap:10px;
+  }
+
+  .row{
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:rgba(255,255,255,.72);
+    padding:14px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+  }
+  .row:hover{
+    background:#fff;
+    transform: translateY(-1px);
+    box-shadow:0 14px 28px rgba(15,23,42,.07);
+  }
+
+  .top{
+    display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+  }
+
+  .opp-name{
+    margin:0;
+    font-weight:var(--fwBold);
+    font-size:14px;
+    line-height:1.4;
+  }
+  .opp-meta{
+    margin-top:4px;
+    color:var(--mut);
+    font-size:12.5px;
+  }
+
+  .pill{
+    display:inline-flex; align-items:center; justify-content:center;
+    padding:6px 10px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:#fff;
+    font-size:12.5px;
+    font-weight:var(--fwMed);
+    gap:8px;
+    white-space:nowrap;
+  }
+  .pill.ok{ border-color:rgba(22,163,74,.25); background:rgba(22,163,74,.06); color:var(--ok); }
+  .pill.bad{ border-color:rgba(239,68,68,.25); background:rgba(239,68,68,.06); color:var(--bad); }
+  .pill.warn{ border-color:rgba(245,158,11,.25); background:rgba(245,158,11,.06); color:var(--warn); }
+
+  .cand{
+    display:flex; flex-direction:column; gap:6px;
+    border-top:1px solid var(--line2);
+    padding-top:10px;
+  }
+  .cand-name{
+    font-weight:var(--fwBold);
+    font-size:13.5px;
+    margin:0;
+  }
+  .cand-meta{
+    color:var(--mut);
+    font-size:12.5px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .nums{
+    display:flex; gap:10px; flex-wrap:wrap;
+    color:var(--mut);
+    font-size:12.5px;
+  }
+  .nums b{ color:var(--txt); font-weight:var(--fwMed); }
+
+  .btns{
+    display:flex; gap:8px; flex-wrap:wrap;
+    margin-top:4px;
+  }
+  .btns .btn{ height:34px; }
+
+  .empty{
+    padding:14px;
+    border:1px dashed var(--line);
+    border-radius:14px;
+    background:rgba(255,255,255,.55);
+    color:var(--mut);
+    font-size:12.5px;
+    line-height:1.7;
+  }
+
+  @media (max-width:1100px){
+    .fp-grid{ grid-template-columns: repeat(2, minmax(0,1fr)); }
+  }
+  @media (max-width:980px){
+    .break{ grid-template-columns:1fr; }
+  }
+  @media (max-width:900px){
+    .kpis{ grid-template-columns: repeat(2, minmax(0,1fr)); }
+  }
+  @media (max-width:720px){
+    .fp-grid{ grid-template-columns: 1fr; }
+    .fp-filters{ grid-template-columns: 1fr; }
+    .progress{ flex-direction:column; align-items:stretch; }
+    .pmeta{ white-space:normal; }
+  }
+</style>
+
+<div class="fp-wrap">
+
+  <!-- Hero -->
+  <div class="card fp-hero">
+    <div>
+      <h2 class="fp-title">المرشحون النهائيون لكل فرصة</h2>
+      <p class="fp-sub">يعرض المرشح النهائي (الحالة = مرشح) لكل فرصة — مع بحث وفلترة قطاع.</p>
+    </div>
+    <div class="fp-actions">
+      <a class="btn" href="{% url 'nominations:applications_list' %}">غرفة العمليات</a>
+      <a class="btn" href="{% url 'nominations:admin_lookup' %}">استعلام إداري</a>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <form class="card fp-filters" method="get" autocomplete="off">
+    <div>
+      <label class="lbl">بحث (اسم الفرصة / المدرسة / المسمى)</label>
+      <input class="in" name="q" value="{{ q|default:'' }}" placeholder="مثال: ابتدائية… / مدير مدرسة…" />
+    </div>
+
+    <div>
+      <label class="lbl">القطاع</label>
+      {% if sector_choices %}
+        <select class="in" name="sector">
+          <option value="">الكل</option>
+          {% for s in sector_choices %}
+            <option value="{{ s }}" {% if sector == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      {% else %}
+        <input class="in" name="sector" value="{{ sector|default:'' }}" placeholder="مثال: شمال / وسط…" />
+      {% endif %}
+    </div>
+
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="btn solid" type="submit">تطبيق</button>
+      <a class="btn" href="{% url 'nominations:finalists_per_opportunity' %}">تفريغ</a>
+    </div>
+  </form>
+
+  <!-- KPIs -->
+  <div class="kpis">
+    <div class="card kpi">
+      <div class="t">عدد الفرص</div>
+      <div class="v">{{ total_opps|default:0 }}</div>
+    </div>
+    <div class="card kpi">
+      <div class="t">عدد المرشحين</div>
+      <div class="v">{{ nominated_count|default:0 }}</div>
+    </div>
+    <div class="card kpi">
+      <div class="t">فرص بلا مرشح</div>
+      <div class="v">{{ empty_count|default:0 }}</div>
+    </div>
+    <div class="card kpi">
+      <div class="t">آخر تحديث عام</div>
+      <div class="v" style="font-size:13px;">
+        {% if last_update %}
+          {{ last_update|date:"Y-m-d H:i" }}
+        {% else %}
+          —
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card progress">
+    <div class="pmeta">
+      نسبة اكتمال الترشيح:
+      <b>{{ progress_pct|default:0 }}%</b>
+      ({{ nominated_count|default:0 }} من {{ total_opps|default:0 }})
+    </div>
+    <div class="bar" aria-hidden="true">
+      <div class="fill" style="--w: {{ progress_pct|default:0 }}%;"></div>
+    </div>
+  </div>
+
+  <!-- Breakdown -->
+  {% if sector_kpis or title_kpis %}
+    <div class="break">
+      {% if sector_kpis %}
+        <div class="card bcard">
+          <div class="bhead">
+            <h3 class="btitle">ملخص حسب القطاع</h3>
+            <div class="bsub">إجمالي / مرشح / بلا مرشح / %</div>
+          </div>
+          <table class="mini">
+            <thead>
+              <tr>
+                <th style="width:42%;">القطاع</th>
+                <th>الإجمالي</th>
+                <th>مرشح</th>
+                <th>بلا مرشح</th>
+                <th>%</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in sector_kpis %}
+                <tr>
+                  <td><strong>{{ r.name }}</strong></td>
+                  <td>{{ r.total }}</td>
+                  <td>{{ r.nominated }}</td>
+                  <td>{{ r.empty }}</td>
+                  <td>{{ r.progress }}%</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+
+      {% if title_kpis %}
+        <div class="card bcard">
+          <div class="bhead">
+            <h3 class="btitle">ملخص حسب المسمى</h3>
+            <div class="bsub">إجمالي / مرشح / بلا مرشح / %</div>
+          </div>
+          <table class="mini">
+            <thead>
+              <tr>
+                <th style="width:42%;">المسمى</th>
+                <th>الإجمالي</th>
+                <th>مرشح</th>
+                <th>بلا مرشح</th>
+                <th>%</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in title_kpis %}
+                <tr>
+                  <td><strong>{{ r.name }}</strong></td>
+                  <td>{{ r.total }}</td>
+                  <td>{{ r.nominated }}</td>
+                  <td>{{ r.empty }}</td>
+                  <td>{{ r.progress }}%</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <!-- Grid -->
+  {% if not rows %}
+    <div class="empty">لا توجد فرص لعرضها.</div>
+  {% else %}
+    <div class="fp-grid">
+      {% for o, app in rows %}
+        <div class="row">
+          <div class="top">
+            <div style="min-width:0;">
+              <h3 class="opp-name">{{ o.name }}</h3>
+              <div class="opp-meta">
+                {% if o.sector %}{{ o.sector }} — {% endif %}
+                {% if o.job_title %}{{ o.job_title }}{% else %}—{% endif %}
+              </div>
+            </div>
+
+            {% if app %}
+              <span class="pill ok">مرشح نهائي</span>
+            {% else %}
+              <span class="pill bad">لا يوجد مرشح</span>
+            {% endif %}
+          </div>
+
+          {% if app %}
+            <div class="cand">
+              <p class="cand-name">{{ app.candidate.full_name }}</p>
+
+              <div class="cand-meta">
+                <span>السجل: <b>{{ app.candidate.national_id }}</b></span>
+                {% if app.candidate.rank_title %}<span>الرتبة: <b>{{ app.candidate.rank_title }}</b></span>{% endif %}
+                {% if app.candidate.current_job %}<span>الوظيفة: <b>{{ app.candidate.current_job }}</b></span>{% endif %}
+              </div>
+
+              <div class="nums">
+                <span>ملف: <b>{{ app.file_score|default:"—" }}</b></span>
+                <span>مقابلة: <b>{{ app.interview_score|default:"—" }}</b></span>
+                <span>مجموع: <b>{{ app.total_score|default:"—" }}</b></span>
+              </div>
+
+              <div class="btns">
+                <a class="btn solid" href="{% url 'nominations:application_detail' app.pk %}">فتح الطلب</a>
+                <a class="btn" href="{% url 'nominations:admin_lookup_result' app.candidate.national_id %}">استعلام المرشح</a>
+                <a class="btn" href="{% url 'nominations:applications_list' %}?q={{ app.candidate.national_id }}">عرض في العمليات</a>
+              </div>
+
+              <div class="cand-meta">
+                آخر تحديث: <b>{{ app.updated_at|date:"Y-m-d H:i" }}</b>
+                {% if app.override_enabled %}<span class="pill warn">Override</span>{% endif %}
+              </div>
+            </div>
+          {% else %}
+            <div class="empty">
+              لا يوجد مرشح نهائي لهذه الفرصة حاليًا.
+              <div style="margin-top:10px;">
+                <a class="btn" href="{% url 'nominations:applications_list' %}?opp={{ o.name }}">عرض طلبات هذه الفرصة</a>
+              </div>
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

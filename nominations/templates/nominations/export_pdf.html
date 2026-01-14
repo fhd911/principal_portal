@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% block title %}تصدير PDF{% endblock %}
+
+{% block content %}
+<style>
+  /* ===== Print-first layout ===== */
+  .print-wrap{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:16px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+
+  .sheet{
+    padding:18px 18px 14px;
+    background:#fff;
+  }
+
+  /* Header */
+  .hdr{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:14px;
+    padding-bottom:14px;
+    border-bottom:1px solid var(--line);
+  }
+  .brandBox{
+    display:flex; gap:12px; align-items:center;
+  }
+  .logo{
+    width:44px; height:44px;
+    border-radius:16px;
+    background:rgba(16,124,65,.10);
+    border:1px solid rgba(16,124,65,.18);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:650;
+    color:var(--brand);
+  }
+  .org{
+    display:grid; gap:2px;
+  }
+  .org .a{
+    font-weight:650;
+    font-size:14.5px;
+    letter-spacing:.2px;
+    margin:0;
+  }
+  .org .b{
+    color:var(--mut);
+    font-size:12.5px;
+    font-weight:600;
+    margin:0;
+  }
+  .meta{
+    text-align:left;
+    display:grid;
+    gap:4px;
+    align-content:start;
+  }
+  .meta .line{
+    font-size:12.5px;
+    color:var(--mut);
+    font-weight:600;
+    white-space:nowrap;
+  }
+  .meta b{ color:var(--txt); font-weight:600; }
+
+  /* Title strip */
+  .titleStrip{
+    margin-top:14px;
+    padding:10px 12px;
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:rgba(15,23,42,.02);
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  .titleStrip .t{
+    font-weight:650;
+    font-size:14px;
+  }
+  .titleStrip .s{
+    color:var(--mut);
+    font-size:12.5px;
+    font-weight:600;
+  }
+
+  /* Table */
+  .tblWrap{ margin-top:12px; }
+  table{
+    width:100%;
+    border-collapse:separate;
+    border-spacing:0;
+    font-size:12.5px;
+  }
+  thead th{
+    text-align:right;
+    padding:10px 10px;
+    color:var(--mut);
+    font-weight:600;
+    border-bottom:1px solid var(--line);
+    background:#fff;
+    white-space:nowrap;
+  }
+  tbody td{
+    padding:10px 10px;
+    border-bottom:1px solid var(--line2);
+    vertical-align:top;
+  }
+  .nm{ font-weight:650; color:var(--txt); }
+  .mut{ color:var(--mut); font-weight:600; }
+  .chip{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:5px 9px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:rgba(15,23,42,.02);
+    font-weight:650;
+    font-size:12px;
+    white-space:nowrap;
+  }
+  .chip.ok{ border-color:rgba(22,163,74,.22); background:rgba(22,163,74,.08); color:var(--ok); }
+  .chip.bad{ border-color:rgba(239,68,68,.22); background:rgba(239,68,68,.08); color:var(--bad); }
+  .chip.warn{ border-color:rgba(245,158,11,.22); background:rgba(245,158,11,.10); color:var(--warn); }
+
+  /* Footer + signature */
+  .ftr{
+    margin-top:16px;
+    padding-top:14px;
+    border-top:1px solid var(--line);
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:12px;
+    align-items:end;
+  }
+  .note{
+    color:var(--mut);
+    font-size:12.5px;
+    font-weight:600;
+    line-height:1.6;
+  }
+  .sig{
+    display:grid; gap:10px;
+    justify-items:start;
+  }
+  .sig .lbl{
+    color:var(--mut);
+    font-size:12.5px;
+    font-weight:600;
+  }
+  .sig .line{
+    width:240px;
+    border-top:1px solid var(--txt);
+    opacity:.35;
+    margin-top:14px;
+  }
+  .sig .name{
+    font-weight:650;
+    font-size:13px;
+  }
+
+  /* Print only */
+  .printBar{
+    margin:12px 0;
+    display:flex;
+    gap:8px;
+    justify-content:flex-start;
+    flex-wrap:wrap;
+  }
+  @media print{
+    .topbar, .wrap .msg, .printBar{ display:none !important; }
+    body{ background:#fff; }
+    .wrap{ max-width:none; padding:0; }
+    .print-wrap{ border:none; border-radius:0; box-shadow:none; }
+    .sheet{ padding:0; }
+    table{ font-size:11.5px; }
+  }
+</style>
+
+<div class="printBar">
+  <button class="btn solid" onclick="window.print()">طباعة / حفظ PDF</button>
+  <a class="btn" href="{% url 'nominations:applications_list' %}">رجوع</a>
+</div>
+
+<div class="print-wrap">
+  <div class="sheet">
+
+    <!-- Header -->
+    <div class="hdr">
+      <div class="brandBox">
+        <div class="logo">م</div>
+        <div class="org">
+          <p class="a">بوابة ترشيح مدير مدرسة</p>
+          <p class="b">تقرير نتائج الترشيح — إصدار للطباعة الرسمية</p>
+        </div>
+      </div>
+      <div class="meta">
+        <div class="line">تاريخ الإصدار: <b>{{ generated_at|date:"Y-m-d H:i" }}</b></div>
+        <div class="line">عدد السجلات: <b>{{ rows|length }}</b></div>
+      </div>
+    </div>
+
+    <!-- Title strip -->
+    <div class="titleStrip">
+      <div class="t">قائمة المرشحين حسب الفلاتر الحالية</div>
+      <div class="s">* يمكن طباعة التقرير مباشرة أو حفظه PDF من المتصفح</div>
+    </div>
+
+    <!-- Table -->
+    <div class="tblWrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:26%">المرشح</th>
+            <th style="width:24%">الفرصة</th>
+            <th style="width:12%">الحالة</th>
+            <th style="width:12%">الأهلية</th>
+            <th style="width:12%">الدرجات</th>
+            <th style="width:14%">ملاحظات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in rows %}
+            <tr>
+              <td>
+                <div class="nm">{{ a.candidate.full_name }}</div>
+                <div class="mut">السجل: {{ a.candidate.national_id }}</div>
+                <div class="mut">{{ a.candidate.current_job }}{% if a.candidate.rank_title %} — {{ a.candidate.rank_title }}{% endif %}</div>
+              </td>
+              <td>
+                <div class="nm">{{ a.opportunity.name }}</div>
+                <div class="mut">{{ a.opportunity.sector|default:"—" }}</div>
+                <div class="mut">{{ a.opportunity.job_title|default:"—" }}</div>
+              </td>
+              <td>
+                <span class="chip">{{ a.get_status_display }}</span>
+                {% if a.override_enabled %}
+                  <div style="margin-top:6px;"><span class="chip warn">Override</span></div>
+                {% endif %}
+              </td>
+              <td>
+                {% if a.eligible_auto %}
+                  <span class="chip ok">مؤهل</span>
+                {% else %}
+                  <span class="chip bad">غير مؤهل</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="mut">ملف: <b>{{ a.file_score|default:"—" }}</b></div>
+                <div class="mut">مقابلة: <b>{{ a.interview_score|default:"—" }}</b></div>
+                <div class="mut">مجموع: <b>{{ a.total_score|default:"—" }}</b></div>
+              </td>
+              <td>
+                <div class="mut">{{ a.notes|default:"—" }}</div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="mut" style="padding:12px;">لا توجد بيانات للطباعة.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Footer -->
+    <div class="ftr">
+      <div class="note">
+        تنبيه: هذا التقرير مُولّد من نظام الترشيح بناءً على الفلاتر المُطبّقة وقت الإصدار.
+        يُستخدم لأغراض المراجعة والاعتماد الداخلي.
+      </div>
+      <div class="sig">
+        <div class="lbl">اعتماد الإدارة العليا</div>
+        <div class="line"></div>
+        <div class="name">الاسم / التوقيع</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

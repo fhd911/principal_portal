@@ -1,0 +1,456 @@
+{% extends "base.html" %}
+{% block title %}تفاصيل الطلب{% endblock %}
+
+{% block content %}
+<style>
+  .layout{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:12px;
+    align-items:start;
+  }
+  .pad{ padding:12px; }
+
+  .secTitle{
+    margin:0 0 10px;
+    font-size:14.5px;
+    font-weight:650;
+    letter-spacing:.2px;
+  }
+  .sub{
+    color:var(--mut);
+    font-size:12.5px;
+    font-weight:600;
+  }
+  .divider{ border:none; border-top:1px solid var(--line); margin:12px 0; }
+
+  /* Header card (Right) */
+  .hero{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:14px;
+    flex-wrap:wrap;
+  }
+  .heroL{ display:flex; gap:12px; align-items:flex-start; }
+  .avatar{
+    width:46px; height:46px;
+    border-radius:16px;
+    background:rgba(16,124,65,.10);
+    border:1px solid rgba(16,124,65,.18);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--brand);
+    font-weight:650;
+    flex:0 0 auto;
+  }
+  .name{ font-weight:650; font-size:15px; line-height:1.35; }
+  .meta{ margin-top:5px; color:var(--mut); font-size:12.5px; font-weight:600; }
+  .meta b{ color:var(--txt); font-weight:600; }
+
+  .chips{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .chip{
+    display:inline-flex; gap:6px; align-items:center;
+    border:1px solid var(--line);
+    background:rgba(15,23,42,.02);
+    padding:6px 10px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:650;
+    white-space:nowrap;
+  }
+  .chip.ok{ border-color:rgba(22,163,74,.20); background:rgba(22,163,74,.08); color:var(--ok); }
+  .chip.bad{ border-color:rgba(239,68,68,.22); background:rgba(239,68,68,.08); color:var(--bad); }
+  .chip.warn{ border-color:rgba(245,158,11,.22); background:rgba(245,158,11,.10); color:var(--warn); }
+  .chip.soft{ border-color:rgba(15,23,42,.08); background:rgba(15,23,42,.03); color:var(--txt); }
+
+  /* Info blocks */
+  .infoGrid{
+    display:grid;
+    grid-template-columns: 150px 1fr;
+    gap:8px 12px;
+    font-size:13px;
+  }
+  .k{ color:var(--mut); font-weight:600; }
+  .v{ font-weight:650; }
+
+  .box{
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:12px;
+    background:#fff;
+  }
+  .boxHead{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:10px; flex-wrap:wrap;
+    margin-bottom:10px;
+  }
+  .boxHead .t{ font-weight:650; }
+  .boxHead .hint{ color:var(--mut); font-size:12.5px; font-weight:600; }
+
+  /* Form controls */
+  label{ display:block; margin:0 0 6px; color:var(--mut); font-size:12.5px; font-weight:600; }
+  input, select, textarea{
+    width:100%;
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:10px 12px;
+    background:#fff;
+    font-family:var(--ff);
+    font-weight:600;
+    font-size:13px;
+    outline:none;
+    transition: border-color .12s ease, box-shadow .12s ease;
+  }
+  input:focus, select:focus, textarea:focus{
+    border-color:rgba(16,124,65,.35);
+    box-shadow:0 0 0 4px rgba(16,124,65,.10);
+  }
+  textarea{ min-height:92px; resize:vertical; }
+
+  .chkLine{
+    display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+    padding:10px 12px;
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:rgba(15,23,42,.02);
+  }
+  .chkLine input{ width:auto; height:auto; box-shadow:none !important; }
+
+  select[multiple]{ min-height:140px; padding:10px; }
+  .btnrow{ display:flex; gap:8px; flex-wrap:wrap; }
+
+  /* Live total badge */
+  .totalBadge{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:8px 10px;
+    border-radius:999px;
+    border:1px solid rgba(15,23,42,.10);
+    background:rgba(15,23,42,.03);
+    color:var(--mut);
+    font-weight:650;
+    font-size:12.5px;
+    white-space:nowrap;
+    transition: .15s ease;
+  }
+  .totalBadge .n{ font-size:13px; font-weight:650; color:var(--txt); }
+
+  .totalBadge.ok{
+    border-color:rgba(22,163,74,.22);
+    background:rgba(22,163,74,.10);
+    color:var(--ok);
+  }
+  .totalBadge.warn{
+    border-color:rgba(245,158,11,.24);
+    background:rgba(245,158,11,.12);
+    color:var(--warn);
+  }
+  .totalBadge.bad{
+    border-color:rgba(239,68,68,.24);
+    background:rgba(239,68,68,.10);
+    color:var(--bad);
+  }
+  .totalBadge.dim{
+    border-color:rgba(15,23,42,.10);
+    background:rgba(15,23,42,.03);
+    color:var(--mut);
+  }
+
+  /* Logs */
+  .logs{ display:grid; gap:10px; }
+  .log{
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:12px;
+    background:#fff;
+  }
+  .logTop{
+    display:flex; justify-content:space-between;
+    gap:10px; flex-wrap:wrap;
+    margin-bottom:6px;
+  }
+  .logTop .act{ font-weight:650; }
+  .logTop .time{ color:var(--mut); font-size:12.5px; font-weight:600; }
+  .logBody{
+    color:var(--mut);
+    font-size:12.5px;
+    font-weight:600;
+    display:grid;
+    gap:4px;
+  }
+  .logBody b{ color:var(--txt); font-weight:600; }
+
+  @media (max-width: 1100px){
+    .layout{ grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="layout">
+
+  <!-- LEFT: Edit -->
+  <div class="card pad">
+    <h2 class="secTitle">تعديل الطلب</h2>
+
+    <form method="post">
+      {% csrf_token %}
+
+      <div style="display:grid; gap:10px;">
+
+        <div>
+          <label>الحالة</label>
+          {{ form.status }}
+        </div>
+
+        <div class="box">
+          <div class="boxHead">
+            <div>
+              <div class="t">الدرجات</div>
+              <div class="hint">المجموع يُحسب مباشرة أثناء الكتابة + تحويل الأرقام العربية تلقائيًا</div>
+            </div>
+
+            <div id="liveTotalBadge" class="totalBadge dim" title="يتغير اللون حسب المجموع">
+              المجموع الآن:
+              <span id="liveTotal" class="n">—</span>
+            </div>
+          </div>
+
+          <div style="display:grid; gap:10px;">
+            <div>
+              <label>درجة الملف</label>
+              {{ form.file_score }}
+            </div>
+            <div>
+              <label>درجة المقابلة</label>
+              {{ form.interview_score }}
+            </div>
+
+            <div class="chips">
+              <span class="chip soft">المجموع المحفوظ: {{ app.total_score|default:"—" }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="boxHead">
+            <div class="t">تجاوز الإدارة العليا (Override)</div>
+            <div class="hint">{% if app.override_at %}آخر تفعيل: {{ app.override_at|date:"Y-m-d H:i" }}{% else %}—{% endif %}</div>
+          </div>
+
+          <div class="chkLine">
+            {{ form.override_enabled }}
+            <span class="k" style="margin:0;">تفعيل التجاوز</span>
+          </div>
+
+          <div style="margin-top:10px;">
+            <label>سبب التجاوز</label>
+            {{ form.override_reason }}
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="boxHead">
+            <div class="t">الأسباب</div>
+            <div class="hint">اختيار متعدد</div>
+          </div>
+
+          <div style="display:grid; gap:10px;">
+            <div>
+              <label>أسباب الترشيح</label>
+              {{ form.reasons_pos }}
+            </div>
+            <div>
+              <label>أسباب عدم الترشيح</label>
+              {{ form.reasons_neg }}
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label>ملاحظات</label>
+          {{ form.notes }}
+        </div>
+
+        <div class="btnrow">
+          <button class="btn solid" type="submit">حفظ</button>
+          <a class="btn" href="{% url 'nominations:applications_list' %}">رجوع</a>
+        </div>
+
+      </div>
+    </form>
+  </div>
+
+  <!-- RIGHT: Readonly details -->
+  <div style="display:grid; gap:12px; align-content:start;">
+
+    <div class="card pad">
+      <div class="hero">
+        <div class="heroL">
+          <div class="avatar">{{ app.candidate.full_name|slice:":1" }}</div>
+          <div>
+            <div class="name">{{ app.candidate.full_name }}</div>
+            <div class="meta">
+              السجل: <b>{{ app.candidate.national_id }}</b> — {{ app.candidate.current_job }}
+              {% if app.candidate.rank_title %} — {{ app.candidate.rank_title }}{% endif %}
+            </div>
+
+            <div class="chips" style="margin-top:8px;">
+              {% if app.eligible_auto %}<span class="chip ok">مؤهل آليًا</span>{% else %}<span class="chip bad">غير مؤهل آليًا</span>{% endif %}
+              {% if app.override_enabled %}<span class="chip warn">Override مفعّل</span>{% endif %}
+              <span class="chip soft">آخر تحديث: {{ app.updated_at|date:"Y-m-d H:i" }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <h3 class="secTitle" style="margin-bottom:8px;">بيانات المرشح</h3>
+      <div class="infoGrid">
+        <div class="k">الجوال</div><div class="v">{{ app.candidate.phone|default:"—" }}</div>
+        <div class="k">مدرسة المتقدم</div><div class="v">{{ app.candidate.candidate_school|default:"—" }}</div>
+        <div class="k">سنوات مدير</div><div class="v">{{ app.candidate.years_manager|default:"—" }}</div>
+        <div class="k">سنوات وكيل</div><div class="v">{{ app.candidate.years_deputy|default:"—" }}</div>
+        <div class="k">تاريخ المباشرة</div><div class="v">{{ app.candidate.start_date_text|default:"—" }}</div>
+        <div class="k">التخصص</div><div class="v">{{ app.candidate.specialization|default:"—" }}</div>
+      </div>
+
+      <hr class="divider">
+
+      <h3 class="secTitle" style="margin-bottom:8px;">بيانات الفرصة</h3>
+      <div class="infoGrid">
+        <div class="k">المدرسة</div><div class="v">{{ app.opportunity.name }}</div>
+        <div class="k">القطاع</div><div class="v">{{ app.opportunity.sector|default:"—" }}</div>
+        <div class="k">الوظيفة</div><div class="v">{{ app.opportunity.job_title|default:"—" }}</div>
+      </div>
+
+      <hr class="divider">
+
+      <h3 class="secTitle" style="margin-bottom:8px;">الأهلية (حسب الضوابط)</h3>
+      <div class="infoGrid">
+        <div class="k">مدير/سبق له إدارة</div>
+        <div class="v">{% if app.rule1_manager_or_was %}<span class="chip ok">متحقق</span>{% else %}<span class="chip bad">غير متحقق</span>{% endif %}</div>
+
+        <div class="k">وكيل ≥ 3 سنوات</div>
+        <div class="v">{% if app.rule2_deputy_years %}<span class="chip ok">متحقق</span>{% else %}<span class="chip bad">غير متحقق</span>{% endif %}</div>
+
+        <div class="k">الأهلية الآلية</div>
+        <div class="v">{% if app.eligible_auto %}<span class="chip ok">مؤهل</span>{% else %}<span class="chip bad">غير مؤهل</span>{% endif %}</div>
+      </div>
+    </div>
+
+    <div class="card pad">
+      <h2 class="secTitle">سجل التغييرات</h2>
+      <div class="logs">
+        {% for l in logs %}
+          <div class="log">
+            <div class="logTop">
+              <div class="act">{{ l.action }}</div>
+              <div class="time">{{ l.at|date:"Y-m-d H:i" }}</div>
+            </div>
+            <div class="logBody">
+              <div><b>قبل:</b> {{ l.before }}</div>
+              <div><b>بعد:</b> {{ l.after }}</div>
+            </div>
+          </div>
+        {% empty %}
+          <div class="sub">لا يوجد سجل بعد.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- =========================
+     Live + Clean Numeric Inputs
+     ========================= -->
+<script>
+  (function(){
+    const fileInput = document.getElementById("id_file_score");
+    const interviewInput = document.getElementById("id_interview_score");
+    const live = document.getElementById("liveTotal");
+    const badge = document.getElementById("liveTotalBadge");
+    if(!fileInput || !interviewInput || !live || !badge) return;
+
+    // ✅ اجعلها text لتفادي مشاكل الرقم العربي و".." من بعض المتصفحات
+    [fileInput, interviewInput].forEach(el=>{
+      el.setAttribute("type","text");
+      el.setAttribute("inputmode","decimal");
+      el.setAttribute("autocomplete","off");
+      el.setAttribute("placeholder","مثال: 35 أو 35.5");
+    });
+
+    function arabicToEnglishDigits(s){
+      const map = {"٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9"};
+      return s.replace(/[٠-٩]/g, d => map[d] || d);
+    }
+
+    // تنظيف الإدخال: أرقام + نقطة واحدة فقط
+    function normalizeRaw(v){
+      v = String(v ?? "").trim();
+      if(!v) return "";
+
+      v = arabicToEnglishDigits(v);
+      v = v.replace(/,/g, ".");         // 12,5 -> 12.5
+      v = v.replace(/[^\d.]/g, "");     // keep digits + dot
+
+      // نقطة واحدة فقط
+      const parts = v.split(".");
+      if(parts.length > 2){
+        v = parts[0] + "." + parts.slice(1).join("");
+      }
+      return v;
+    }
+
+    function toNumber(v){
+      const s = normalizeRaw(v);
+      if(!s) return null;
+      const n = Number(s);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function fmt(n){
+      const s = (Math.round(n * 100) / 100).toFixed(2);
+      return s.endsWith(".00") ? s.slice(0, -3) : s;
+    }
+
+    function setState(cls){
+      badge.classList.remove("ok","warn","bad","dim");
+      badge.classList.add(cls);
+    }
+
+    function update(){
+      // ✅ طبّق التنظيف على القيمة داخل الحقل أيضًا
+      fileInput.value = normalizeRaw(fileInput.value);
+      interviewInput.value = normalizeRaw(interviewInput.value);
+
+      const f = toNumber(fileInput.value);
+      const i = toNumber(interviewInput.value);
+
+      if(f == null && i == null){
+        live.textContent = "—";
+        setState("dim");
+        return;
+      }
+
+      const total = (f || 0) + (i || 0);
+      live.textContent = fmt(total);
+
+      // ✅ thresholds
+      if(total >= 60) setState("ok");
+      else if(total >= 40) setState("warn");
+      else setState("bad");
+    }
+
+    // تحديث مباشر
+    ["input","change","blur"].forEach(ev=>{
+      fileInput.addEventListener(ev, update);
+      interviewInput.addEventListener(ev, update);
+    });
+
+    update();
+  })();
+</script>
+{% endblock %}

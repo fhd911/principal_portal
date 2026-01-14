@@ -1,0 +1,123 @@
+{% extends "nominations/base.html" %}
+{% block title %}استعلام بالسجل المدني{% endblock %}
+
+{% block content %}
+<style>
+  .lk-wrap{ max-width:980px; margin:0 auto; display:grid; gap:12px; }
+
+  .lk-hero{
+    padding:18px;
+    display:flex; align-items:center; justify-content:space-between; gap:14px;
+    background: linear-gradient(135deg, rgba(16,124,65,.10), rgba(16,124,65,.03));
+    border:1px solid rgba(16,124,65,.18);
+  }
+  .lk-title{ margin:0; font-weight:var(--fwBold); font-size:16px; }
+  .lk-sub{ margin:6px 0 0; color:var(--mut); font-size:12.5px; }
+
+  .lk-badge{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:8px 12px; border-radius:999px;
+    background:#fff; border:1px solid var(--line);
+    font-weight:var(--fwMed); font-size:12.5px;
+    white-space:nowrap;
+  }
+  .lk-dot{
+    width:10px; height:10px; border-radius:50%;
+    background:var(--brand);
+    box-shadow:0 0 0 7px rgba(16,124,65,.12);
+  }
+
+  .lk-card{ padding:16px; }
+  .lk-form{
+    display:grid;
+    grid-template-columns: 1fr auto;
+    gap:10px;
+    align-items:stretch;
+    margin-top:10px;
+  }
+  .lk-input{
+    width:100%;
+    height:var(--btnH);
+    padding:0 12px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:#fff;
+  }
+  .lk-input:focus{
+    border-color: rgba(16,124,65,.45);
+    box-shadow: 0 0 0 4px rgba(16,124,65,.10);
+  }
+  .lk-btn{
+    height:var(--btnH);
+    min-width:120px;
+    border-radius:12px;
+  }
+
+  .lk-hint{
+    margin-top:10px;
+    color:var(--mut);
+    font-size:12.5px;
+    display:flex; gap:10px; flex-wrap:wrap;
+  }
+  .lk-pill{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:7px 10px;
+    border:1px dashed var(--line);
+    border-radius:999px;
+    background:rgba(255,255,255,.7);
+  }
+
+  @media (max-width:560px){
+    .lk-hero{ flex-direction:column; align-items:flex-start; }
+    .lk-form{ grid-template-columns: 1fr; }
+    .lk-btn{ width:100%; }
+  }
+</style>
+
+<div class="lk-wrap">
+
+  <div class="card lk-hero">
+    <div>
+      <h2 class="lk-title">استعلام إداري بالسجل المدني</h2>
+      <p class="lk-sub">أدخل رقم الهوية لمعرفة وضع المرشح (الأهلية، الحالة، الدرجات، والفرص المرتبطة).</p>
+    </div>
+    <div class="lk-badge">
+      <span class="lk-dot"></span>
+      شاشة عرض (بدون إجراءات)
+    </div>
+  </div>
+
+  <div class="card lk-card">
+
+    <form method="get" class="lk-form" autocomplete="off">
+      <input
+        class="lk-input"
+        name="q"
+        value="{{ q|default:'' }}"
+        inputmode="numeric"
+        pattern="[0-9]{10}"
+        maxlength="10"
+        placeholder="أدخل السجل المدني (10 أرقام)"
+        aria-label="السجل المدني"
+      >
+      <button class="btn solid lk-btn" type="submit">بحث</button>
+    </form>
+
+    <div class="lk-hint">
+      <span class="lk-pill">💡 شاشة مخصصة للاستعلام السريع للإدارة</span>
+      <span class="lk-pill">🔒 هذه الشاشة للإدارة فقط</span>
+    </div>
+
+    {# ✅ عرض رسائل Django داخل الكارد أيضًا (اختياري لكنه يعطي تجربة أجمل) #}
+    {% if messages %}
+      <div style="margin-top:12px; display:grid; gap:10px;">
+        {% for m in messages %}
+          <div class="msg {{ m.tags }}">{{ m }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+  </div>
+
+</div>
+{% endblock %}

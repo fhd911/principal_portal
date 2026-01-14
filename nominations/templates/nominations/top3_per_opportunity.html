@@ -1,0 +1,565 @@
+{% extends "nominations/base.html" %}
+{% block title %}Top 3 لكل فرصة{% endblock %}
+
+{% block content %}
+<style>
+  .t3-wrap{ max-width:1240px; margin:0 auto; display:grid; gap:12px; }
+
+  .hero{
+    padding:16px;
+    display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+    background: linear-gradient(135deg, rgba(2,132,199,.10), rgba(16,124,65,.03));
+    border:1px solid rgba(2,132,199,.18);
+  }
+  .h-title{ margin:0; font-weight:var(--fwBold); font-size:16px; }
+  .h-sub{ margin-top:6px; color:var(--mut); font-size:12.5px; line-height:1.7; }
+  .h-actions{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:flex-end; }
+  .h-actions .btn{ height:34px; }
+
+  .filters{
+    padding:14px;
+    display:grid;
+    grid-template-columns: 1fr 260px 220px auto;
+    gap:10px;
+    align-items:end;
+  }
+  .lbl{ display:block; font-size:12.5px; color:var(--mut); margin:0 0 6px; }
+  .in{
+    width:100%;
+    height:var(--btnH);
+    padding:0 12px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:#fff;
+    font-family:var(--ff);
+  }
+  .in:focus{
+    border-color: rgba(16,124,65,.45);
+    box-shadow: 0 0 0 4px rgba(16,124,65,.10);
+  }
+  select.in{ padding-left:34px; }
+
+  /* KPIs */
+  .kpis{
+    display:grid;
+    grid-template-columns: repeat(4, minmax(0,1fr));
+    gap:10px;
+  }
+  .kpi{
+    padding:12px;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+  }
+  .kpi .t{ color:var(--mut); font-size:12.5px; }
+  .kpi .v{ font-weight:var(--fwBold); font-size:16px; }
+
+  .progress{
+    padding:12px 14px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+  }
+  .bar{
+    flex:1;
+    height:10px;
+    background:rgba(15,23,42,.06);
+    border-radius:999px;
+    overflow:hidden;
+    border:1px solid var(--line);
+  }
+  .fill{
+    height:100%;
+    width: var(--w, 0%);
+    background: linear-gradient(90deg, rgba(16,124,65,.85), rgba(2,132,199,.55));
+    border-radius:999px;
+  }
+  .pmeta{ color:var(--mut); font-size:12.5px; white-space:nowrap; }
+  .pmeta b{ color:var(--txt); font-weight:var(--fwMed); }
+
+  /* Grid */
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap:10px;
+  }
+
+  .cardRow{
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:rgba(255,255,255,.72);
+    padding:14px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+  }
+  .cardRow:hover{
+    background:#fff;
+    transform: translateY(-1px);
+    box-shadow:0 14px 28px rgba(15,23,42,.07);
+  }
+
+  .top{
+    display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+  }
+  .opp-name{
+    margin:0;
+    font-weight:var(--fwBold);
+    font-size:14px;
+    line-height:1.4;
+  }
+  .opp-meta{
+    margin-top:4px;
+    color:var(--mut);
+    font-size:12.5px;
+  }
+
+  .pill{
+    display:inline-flex; align-items:center; justify-content:center;
+    padding:6px 10px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:#fff;
+    font-size:12.5px;
+    font-weight:var(--fwMed);
+    gap:8px;
+    white-space:nowrap;
+  }
+  .pill.ok{ border-color:rgba(22,163,74,.25); background:rgba(22,163,74,.06); color:var(--ok); }
+  .pill.bad{ border-color:rgba(239,68,68,.25); background:rgba(239,68,68,.06); color:var(--bad); }
+  .pill.info{ border-color:rgba(2,132,199,.22); background:rgba(2,132,199,.07); color:#075985; }
+  .pill.warn{ border-color:rgba(245,158,11,.25); background:rgba(245,158,11,.06); color:var(--warn); }
+
+  .reason{
+    border:1px solid var(--line2);
+    background:rgba(15,23,42,.02);
+    border-radius:12px;
+    padding:10px 12px;
+    color:var(--txt);
+    font-size:12.5px;
+    line-height:1.7;
+  }
+  .reason b{ font-weight:var(--fwBold); }
+
+  /* ✅ تعادل أقوى (على مستوى البطاقة) */
+  .cardRow.tie12 .reason{
+    border-color: rgba(245,158,11,.32);
+    background: linear-gradient(135deg, rgba(245,158,11,.10), rgba(245,158,11,.04));
+    box-shadow: 0 10px 24px rgba(245,158,11,.08);
+  }
+  .pill.tieStrong{
+    font-weight: var(--fwBold);
+    box-shadow: 0 0 0 4px rgba(245,158,11,.12);
+    animation: pulseTie 1.15s ease-in-out infinite;
+  }
+  @keyframes pulseTie{
+    0%{ transform: translateY(0); }
+    50%{ transform: translateY(-1px); }
+    100%{ transform: translateY(0); }
+  }
+
+  .list{
+    display:grid;
+    gap:8px;
+    border-top:1px solid var(--line2);
+    padding-top:10px;
+  }
+
+  .cand{
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:#fff;
+    padding:10px 10px;
+    display:grid;
+    gap:6px;
+  }
+  .cand.best{
+    border-color:rgba(16,124,65,.22);
+    background:rgba(16,124,65,.04);
+  }
+
+  .c-top{
+    display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+  }
+  .c-name{ margin:0; font-weight:var(--fwBold); font-size:13.5px; }
+  .c-meta{
+    color:var(--mut);
+    font-size:12.5px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+
+  .nums{
+    display:flex; gap:10px; flex-wrap:wrap;
+    color:var(--mut);
+    font-size:12.5px;
+  }
+  .nums b{ color:var(--txt); font-weight:var(--fwMed); }
+
+  /* ✅ لمسـة "الأشرس": تمييز أرقام بطاقة #1 */
+  .numItem{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:4px 8px;
+    border-radius:10px;
+    border:1px solid transparent;
+    background: transparent;
+    transition: transform .12s ease, background .12s ease, border-color .12s ease;
+  }
+  .cand.best .numItem.hi{
+    background: rgba(16,124,65,.10);
+    border-color: rgba(16,124,65,.22);
+    color: #065f46;
+    transform: translateY(-1px);
+  }
+  .cand.best .numItem.hi b{
+    color:#065f46;
+    font-weight:var(--fwBold);
+  }
+  .cand.best .numItem.lo{
+    background: rgba(15,23,42,.03);
+    border-color: rgba(15,23,42,.08);
+    color: rgba(100,116,139,.95);
+  }
+  .cand.best .numItem.hi.tie{
+    background: rgba(245,158,11,.12);
+    border-color: rgba(245,158,11,.28);
+    color: var(--warn);
+    position:relative;
+  }
+  .cand.best .numItem.hi.tie b{ color: var(--warn); font-weight:var(--fwBold); }
+  .cand.best .numItem.hi.tie::after{
+    content:"تعادل";
+    margin-right:6px;
+    padding:2px 7px;
+    border-radius:999px;
+    border:1px solid rgba(245,158,11,.28);
+    background: rgba(245,158,11,.10);
+    font-size:11px;
+    font-weight: var(--fwBold);
+    color: var(--warn);
+  }
+
+  .btns{ display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+  .btns .btn{ height:34px; }
+
+  /* danger buttons */
+  .btn.danger{
+    border-color:rgba(239,68,68,.25) !important;
+    background:rgba(239,68,68,.08) !important;
+    color: var(--bad) !important;
+  }
+  .btn.danger:hover{ background:rgba(239,68,68,.12) !important; }
+  .btn.danger.solid{
+    background: rgba(239,68,68,.95) !important;
+    border-color: rgba(239,68,68,.95) !important;
+    color:#fff !important;
+  }
+
+  .empty{
+    padding:14px;
+    border:1px dashed var(--line);
+    border-radius:14px;
+    background:rgba(255,255,255,.55);
+    color:var(--mut);
+    font-size:12.5px;
+    line-height:1.7;
+  }
+
+  @media (max-width:1100px){ .grid{ grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  @media (max-width:900px){ .kpis{ grid-template-columns: repeat(2, minmax(0,1fr)); } .filters{ grid-template-columns: 1fr 1fr; } }
+  @media (max-width:720px){
+    .grid{ grid-template-columns:1fr; }
+    .filters{ grid-template-columns: 1fr; }
+    .progress{ flex-direction:column; align-items:stretch; }
+    .pmeta{ white-space:normal; }
+  }
+</style>
+
+<div class="t3-wrap">
+
+  <!-- Hero -->
+  <div class="card hero">
+    <div>
+      <h2 class="h-title">Top 3 لكل فرصة</h2>
+      <div class="h-sub">
+        يعرض أعلى 3 مرشحين لكل فرصة باستخدام Window RowNumber (سريع على SQLite).<br>
+        <b>سبب اختيار الأول</b> محسوب تلقائيًا (أولوية/مجموع/تعادل).
+      </div>
+    </div>
+    <div class="h-actions">
+      <a class="btn" href="{% url 'nominations:applications_list' %}">غرفة العمليات</a>
+      <a class="btn" href="{% url 'nominations:finalists_per_opportunity' %}">النهائيون</a>
+      <a class="btn" href="{% url 'nominations:admin_lookup' %}">استعلام إداري</a>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <form class="card filters" method="get" autocomplete="off">
+    <div>
+      <label class="lbl">بحث (اسم الفرصة / المدرسة / المسمى)</label>
+      <input class="in" name="q" value="{{ q|default:'' }}" placeholder="مثال: ابتدائية… / مدير مدرسة…" />
+    </div>
+
+    <div>
+      <label class="lbl">القطاع</label>
+      {% if sector_choices %}
+        <select class="in" name="sector">
+          <option value="">الكل</option>
+          {% for s in sector_choices %}
+            <option value="{{ s }}" {% if sector == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      {% else %}
+        <input class="in" name="sector" value="{{ sector|default:'' }}" placeholder="مثال: شمال / وسط…" />
+      {% endif %}
+    </div>
+
+    <div>
+      <label class="lbl">الفرز داخل Top3</label>
+      <select class="in" name="sort">
+        {% for v,t in sort_choices %}
+          <option value="{{ v }}" {% if sort == v %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="btn solid" type="submit">تطبيق</button>
+      <a class="btn" href="{% url 'nominations:top3_per_opportunity' %}">تفريغ</a>
+    </div>
+  </form>
+
+  <!-- KPIs -->
+  <div class="kpis">
+    <div class="card kpi">
+      <div class="t">عدد الفرص</div>
+      <div class="v">{{ total_opps|default:0 }}</div>
+    </div>
+    <div class="card kpi">
+      <div class="t">فرص لها نتائج</div>
+      <div class="v">{{ with_any|default:0 }}</div>
+    </div>
+    <div class="card kpi">
+      <div class="t">فرص بلا نتائج</div>
+      <div class="v">{{ empty_count|default:0 }}</div>
+    </div>
+    <div class="card kpi">
+      <div class="t">آخر تحديث</div>
+      <div class="v" style="font-size:13px;">
+        {% if last_update %}{{ last_update|date:"Y-m-d H:i" }}{% else %}—{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card progress">
+    <div class="pmeta">
+      نسبة توفر نتائج:
+      <b>{{ progress_pct|default:0 }}%</b>
+      ({{ with_any|default:0 }} من {{ total_opps|default:0 }})
+    </div>
+    <div class="bar" aria-hidden="true">
+      <div class="fill" style="--w: {{ progress_pct|default:0 }}%;"></div>
+    </div>
+  </div>
+
+  {% if not rows %}
+    <div class="empty">لا توجد فرص لعرضها.</div>
+  {% else %}
+    <div class="grid">
+      {% for r in rows %}
+        <div class="cardRow">
+          <div class="top">
+            <div style="min-width:0;">
+              <h3 class="opp-name">{{ r.opp.name }}</h3>
+              <div class="opp-meta">
+                {% if r.opp.sector %}{{ r.opp.sector }} — {% endif %}
+                {% if r.opp.job_title %}{{ r.opp.job_title }}{% else %}—{% endif %}
+              </div>
+            </div>
+
+            {% if r.best %}
+              {% if r.best.status == r.best.NOMINATED %}
+                <span class="pill ok">معتمد (مرشح)</span>
+              {% else %}
+                <span class="pill info">Top 3</span>
+              {% endif %}
+            {% else %}
+              <span class="pill bad">لا توجد طلبات</span>
+            {% endif %}
+          </div>
+
+          {% if r.best %}
+            <div class="reason">
+              <b>سبب اختيار الأول:</b> {{ r.reason }}
+              {% if r.delta_total_12 is not None %}
+                — فرق المجموع مع الثاني: <b>{{ r.delta_total_12 }}</b>
+              {% endif %}
+              {% if r.tie_12 %}
+                <span class="pill warn js-tie-pill" style="margin-right:8px;">تعادل</span>
+              {% endif %}
+            </div>
+
+            <div class="list">
+              {% for item in r.apps %}
+                {% with a=item.app %}
+                  <div class="cand {% if item.is_best %}best{% endif %}" data-pos="{{ item.pos }}">
+                    <div class="c-top">
+                      <div style="min-width:0;">
+                        <p class="c-name">
+                          #{{ item.pos }} — {{ a.candidate.full_name }}
+                        </p>
+                        <div class="c-meta">
+                          <span>السجل: <b>{{ a.candidate.national_id }}</b></span>
+                          {% if a.candidate.rank_title %}<span>الرتبة: <b>{{ a.candidate.rank_title }}</b></span>{% endif %}
+                          {% if a.candidate.current_job %}<span>الوظيفة: <b>{{ a.candidate.current_job }}</b></span>{% endif %}
+                        </div>
+                      </div>
+
+                      {% if a.status == a.NOMINATED %}
+                        <span class="pill ok">مرشح</span>
+                      {% elif item.is_best %}
+                        <span class="pill info">الأول</span>
+                      {% else %}
+                        <span class="pill">مرشح محتمل</span>
+                      {% endif %}
+                    </div>
+
+                    <div class="nums">
+                      <span class="numItem" data-metric="file">ملف: <b class="js-num">{{ a.file_score|default:"—" }}</b></span>
+                      <span class="numItem" data-metric="interview">مقابلة: <b class="js-num">{{ a.interview_score|default:"—" }}</b></span>
+                      <span class="numItem" data-metric="total">مجموع: <b class="js-num">{{ a.total_score|default:"—" }}</b></span>
+                      {% if item.delta_from_best is not None and not item.is_best %}
+                        <span>فرق عن الأول: <b>{{ item.delta_from_best }}</b></span>
+                      {% endif %}
+                    </div>
+
+                    {% if item.prio_reason %}
+                      <div class="c-meta">
+                        <span class="pill warn">{{ item.prio_reason }}</span>
+                        {% if a.override_enabled %}<span class="pill warn">Override</span>{% endif %}
+                      </div>
+                    {% else %}
+                      {% if a.override_enabled %}
+                        <div class="c-meta"><span class="pill warn">Override</span></div>
+                      {% endif %}
+                    {% endif %}
+
+                    <div class="btns">
+                      <!-- ✅ اعتماد/إلغاء مباشرة -->
+                      {% if a.status == a.NOMINATED %}
+                        <form method="post" action="{% url 'nominations:toggle_nomination' a.id %}" style="display:inline;">
+                          {% csrf_token %}
+                          <input type="hidden" name="action" value="un_nominate">
+                          <input type="hidden" name="next" value="{{ next }}">
+                          <button class="btn danger" type="submit">إلغاء الاعتماد</button>
+                        </form>
+                      {% else %}
+                        <form method="post" action="{% url 'nominations:toggle_nomination' a.id %}" style="display:inline;">
+                          {% csrf_token %}
+                          <input type="hidden" name="action" value="nominate">
+                          <input type="hidden" name="next" value="{{ next }}">
+                          <button class="btn solid" type="submit">اعتماد المرشح</button>
+                        </form>
+                      {% endif %}
+
+                      <a class="btn" href="{% url 'nominations:application_detail' a.pk %}">فتح الطلب</a>
+                      <a class="btn" href="{% url 'nominations:admin_lookup_result' a.candidate.national_id %}">استعلام المرشح</a>
+                      <a class="btn" href="{% url 'nominations:applications_list' %}?q={{ a.candidate.national_id }}">في العمليات</a>
+                    </div>
+
+                    <div class="c-meta">
+                      آخر تحديث: <b>{{ a.updated_at|date:"Y-m-d H:i" }}</b>
+                    </div>
+                  </div>
+                {% endwith %}
+              {% endfor %}
+            </div>
+
+          {% else %}
+            <div class="empty">
+              لا توجد طلبات لهذه الفرصة.
+              <div style="margin-top:10px;">
+                <a class="btn" href="{% url 'nominations:applications_list' %}?opp={{ r.opp.name }}">عرض طلبات هذه الفرصة</a>
+              </div>
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+</div>
+
+<script>
+(() => {
+  const AR = "٠١٢٣٤٥٦٧٨٩";
+  const EPS = 1e-9;
+
+  function toAsciiDigits(s){
+    return (s || "").replace(/[٠-٩]/g, ch => String(AR.indexOf(ch)));
+  }
+  function toNumber(raw){
+    const s = toAsciiDigits(String(raw || "")).trim();
+    if (!s || s === "—" || s === "-") return null;
+    // خذ فقط الأرقام/النقطة/السالب
+    const cleaned = s.replace(/[^\d.\-]/g, "");
+    if (!cleaned) return null;
+    const v = parseFloat(cleaned);
+    return Number.isFinite(v) ? v : null;
+  }
+  function eq(a,b){
+    return Math.abs(a - b) < EPS;
+  }
+  function getMetric(cand, metric){
+    const el = cand.querySelector(`.numItem[data-metric="${metric}"] .js-num`);
+    if (!el) return null;
+    return toNumber(el.textContent);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".cardRow").forEach(card => {
+      const cands = Array.from(card.querySelectorAll(".cand"));
+      if (cands.length < 2) return;
+
+      const best = card.querySelector(".cand.best") || cands[0];
+      const others = cands.filter(c => c !== best);
+
+      // ✅ تمييز تعادل 1-2 (لو موجود)
+      const tiePill = card.querySelector(".js-tie-pill");
+      if (tiePill){
+        card.classList.add("tie12");
+        tiePill.classList.add("tieStrong");
+      }
+
+      // ✅ Highlight داخل بطاقة #1 فقط
+      ["file","interview","total"].forEach(metric => {
+        const bestVal = getMetric(best, metric);
+        if (bestVal === null) return;
+
+        const otherVals = others
+          .map(c => getMetric(c, metric))
+          .filter(v => v !== null);
+
+        if (!otherVals.length) return;
+
+        const maxAll = Math.max(bestVal, ...otherVals);
+        const countMax =
+          [bestVal, ...otherVals].filter(v => eq(v, maxAll)).length;
+
+        const span = best.querySelector(`.numItem[data-metric="${metric}"]`);
+        if (!span) return;
+
+        span.classList.remove("hi","lo","tie");
+
+        if (eq(bestVal, maxAll)){
+          span.classList.add("hi");
+          if (countMax > 1) span.classList.add("tie");
+        } else {
+          span.classList.add("lo");
+        }
+      });
+    });
+  });
+})();
+</script>
+{% endblock %}
