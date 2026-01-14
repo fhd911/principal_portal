@@ -1,0 +1,37 @@
+{% extends "nominations/base.html" %}
+{% block title %}لوحة الإدارة{% endblock %}
+{% block content %}
+<div class="card" style="padding:16px;">
+  <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;">
+    <div>
+      <h3 style="margin:0;font-weight:var(--fwBold);">لوحة الإدارة</h3>
+      <div class="mut" style="margin-top:6px;">القسم الحالي: <b>{{ track_label }}</b></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a class="btn {% if track == TRACK_PRINCIPAL %}solid{% endif %}" href="{% url 'nominations:switch_track' %}?track=principal">قسم المدير</a>
+      <a class="btn {% if track == TRACK_DEPUTY %}solid{% endif %}" href="{% url 'nominations:switch_track' %}?track=deputy">قسم الوكيل</a>
+      <a class="btn" href="{% url 'nominations:admin_logout' %}">خروج</a>
+    </div>
+  </div>
+
+  <hr style="border:none;border-top:1px solid var(--line);margin:14px 0;">
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+    <a class="btn" style="height:auto;padding:12px;justify-content:flex-start;" href="{% url 'nominations:applications_list' %}?track={{track}}">
+      غرفة العمليات
+    </a>
+    <a class="btn" style="height:auto;padding:12px;justify-content:flex-start;" href="{% url 'nominations:bulk_scores' %}?track={{track}}">
+      إدخال الدرجات
+    </a>
+    <a class="btn" style="height:auto;padding:12px;justify-content:flex-start;" href="{% url 'nominations:top3_per_opportunity' %}?track={{track}}">
+      Top3 لكل فرصة
+    </a>
+    <a class="btn" style="height:auto;padding:12px;justify-content:flex-start;" href="{% url 'nominations:finalists_per_opportunity' %}?track={{track}}">
+      النهائي لكل فرصة
+    </a>
+    <a class="btn" style="height:auto;padding:12px;justify-content:flex-start;" href="{% url 'nominations:admin_lookup' %}?track={{track}}">
+      استعلام
+    </a>
+  </div>
+</div>
+{% endblock %}

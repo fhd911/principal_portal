@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>{% block title %}بوابة ترشيح مدير مدرسة{% endblock %}</title>
+  <title>{% block title %}بوابة الترشيح{% endblock %}</title>
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,10 +31,9 @@
 
       --ff: "Cairo","Tajawal", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
 
-      /* وزن عام أخف */
       --fw: 500;
-      --fwMed: 600;   /* بدل 700 */
-      --fwBold: 650;  /* أقصى شيء للأجزاء المهمة */
+      --fwMed: 600;
+      --fwBold: 650;
       --fwHead: 600;
 
       --fs:14px;
@@ -60,7 +59,7 @@
       text-rendering: optimizeLegibility;
     }
 
-    /* Reset يمنع “سُمك” غير مقصود */
+    /* Reset */
     h1,h2,h3,h4,h5,h6{ margin:0; font-weight:var(--fwBold); }
     p{ margin:0; }
     th{ font-weight:var(--fwHead); }
@@ -85,13 +84,21 @@
       display:flex; align-items:center; gap:10px;
       font-weight:var(--fwBold);
       letter-spacing:.2px;
+      white-space:nowrap;
     }
     .dot{
       width:10px; height:10px; border-radius:50%;
       background:var(--brand);
       box-shadow:0 0 0 7px rgba(16,124,65,.12);
     }
-    .nav{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+
+    .nav{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:flex-end;
+    }
 
     /* Buttons */
     .btn{
@@ -106,12 +113,43 @@
       font-size:13px;
       cursor:pointer;
       transition: transform .12s ease, box-shadow .12s ease, background .12s ease, border-color .12s ease;
+      white-space:nowrap;
     }
     .btn:hover{ transform: translateY(-1px); box-shadow:0 10px 20px rgba(15,23,42,.06); }
     .btn:active{ transform: translateY(0px); box-shadow:none; }
     .btn.solid{ background:var(--brand); border-color:var(--brand); color:#fff; }
 
-    /* Chips (للاهلية/الحالة) */
+    /* Active Nav Button */
+    .btn.active{
+      border-color: rgba(16,124,65,.35);
+      background: rgba(16,124,65,.08);
+    }
+
+    /* Section switch */
+    .seg{
+      display:flex;
+      gap:6px;
+      padding:6px;
+      border-radius:16px;
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.78);
+      box-shadow:0 8px 18px rgba(15,23,42,.05);
+    }
+    .seg .btn{
+      height:30px;
+      padding:0 10px;
+      border-radius:12px;
+      border-color: transparent;
+      background:transparent;
+      box-shadow:none !important;
+      transform:none !important;
+    }
+    .seg .btn.active{
+      border-color: rgba(16,124,65,.35);
+      background: rgba(16,124,65,.10);
+    }
+
+    /* Chips */
     .chip{
       display:inline-flex; align-items:center; gap:6px;
       padding:6px 10px;
@@ -156,7 +194,6 @@
       outline:none;
     }
 
-    /* Helpers */
     .thin{ font-weight:400 !important; }
     .mut{ color:var(--mut); }
   </style>
@@ -164,21 +201,57 @@
   {% block head %}{% endblock %}
 </head>
 <body>
+  {% with rn=request.resolver_match.url_name %}
+  {% with t=track|default:"principal" %}
+  {% with track_qs="track="|add:t %}
+
   <div class="topbar">
     <div class="inner">
-      <div class="brand"><span class="dot"></span> بوابة ترشيح مدير مدرسة</div>
+
+      <!-- Brand -->
+      <div class="brand">
+        <span class="dot"></span>
+        {% if t == "deputy" %}
+          بوابة ترشيح وكيل مدرسة
+        {% else %}
+          بوابة ترشيح مدير مدرسة
+        {% endif %}
+      </div>
+
       <div class="nav">
-        <a class="btn" href="{% url 'nominations:applications_list' %}">طلبات الترشيح</a>
-        <a class="btn" href="{% url 'nominations:bulk_scores' %}">إدخال الدرجات</a>
 
-        <!-- ✅ شاشات العرض للإدارة -->
-        <a class="btn" href="{% url 'nominations:admin_lookup' %}">استعلام</a>
-        <a class="btn" href="{% url 'nominations:finalists_per_opportunity' %}">النهائي لكل فرصة</a>
+        <!-- تبديل الأقسام (ينقل للقسم فقط) -->
+        <div class="seg" title="اختيار القسم">
+          <a class="btn {% if t != 'deputy' %}active{% endif %}" href="?track=principal">مدير</a>
+          <a class="btn {% if t == 'deputy' %}active{% endif %}" href="?track=deputy">وكيل</a>
+        </div>
 
-        <a class="btn" href="/admin/">Admin</a>
+        <!-- Navigation (يحافظ على track فقط) -->
+        <a class="btn {% if rn == 'applications_list' %}active{% endif %}"
+           href="{% url 'nominations:applications_list' %}?{{track_qs}}">طلبات الترشيح</a>
+
+        <a class="btn {% if rn == 'bulk_scores' %}active{% endif %}"
+           href="{% url 'nominations:bulk_scores' %}?{{track_qs}}">إدخال الدرجات</a>
+
+        <a class="btn {% if rn == 'admin_lookup' or rn == 'admin_lookup_result' %}active{% endif %}"
+           href="{% url 'nominations:admin_lookup' %}?{{track_qs}}">استعلام</a>
+
+        <a class="btn {% if rn == 'finalists_per_opportunity' %}active{% endif %}"
+           href="{% url 'nominations:finalists_per_opportunity' %}?{{track_qs}}">النهائي لكل فرصة</a>
+
+        <a class="btn {% if rn == 'top3_per_opportunity' %}active{% endif %}"
+           href="{% url 'nominations:top3_per_opportunity' %}?{{track_qs}}">Top3 لكل فرصة</a>
+
+        {% if request.user.is_staff %}
+          <a class="btn" href="/admin/">Admin</a>
+        {% endif %}
       </div>
     </div>
   </div>
+
+  {% endwith %}
+  {% endwith %}
+  {% endwith %}
 
   <div class="wrap">
     {% if messages %}

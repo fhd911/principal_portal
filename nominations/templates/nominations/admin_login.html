@@ -1,0 +1,67 @@
+{% extends "nominations/base.html" %}
+{% block title %}دخول الإدارة{% endblock %}
+
+{% block content %}
+<style>
+  .login-wrap{ max-width:520px; margin:0 auto; }
+  .login-card{ padding:16px; }
+  .login-title{ margin:0 0 6px; font-weight:var(--fwBold); font-size:16px; }
+  .login-sub{ margin:0 0 12px; }
+  .field{ display:grid; gap:6px; }
+  .label{ font-size:12.5px; color:var(--mut); }
+
+  .in{
+    width:100%;
+    height:38px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:0 10px;
+    background:#fff;
+    transition: box-shadow .12s ease, border-color .12s ease;
+  }
+  .in:focus{
+    border-color: rgba(16,124,65,.35);
+    box-shadow: 0 0 0 4px rgba(16,124,65,.10);
+  }
+
+  .actions{ display:grid; gap:10px; margin-top:4px; }
+  .back-btn{ width:100%; }
+</style>
+
+<div class="login-wrap">
+  <div class="card login-card">
+    <h3 class="login-title">دخول الإدارة</h3>
+    <p class="mut login-sub">أدخل بيانات المستخدم المخصص للإدارة.</p>
+
+    <form method="post" class="actions" novalidate>
+      {% csrf_token %}
+
+      <div class="field">
+        <div class="label">اسم المستخدم</div>
+        <input
+          class="in"
+          name="username"
+          value="{{ username|default:'' }}"
+          autocomplete="username"
+          inputmode="text"
+          required
+        >
+      </div>
+
+      <div class="field">
+        <div class="label">كلمة المرور</div>
+        <input
+          class="in"
+          type="password"
+          name="password"
+          autocomplete="current-password"
+          required
+        >
+      </div>
+
+      <button class="btn solid" type="submit" style="width:100%;">دخول</button>
+      <a class="btn back-btn" href="{% url 'nominations:applications_list' %}">العودة للبوابة</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "nominations/base.html" %}
+{% block title %}لوحة الإدارة{% endblock %}
+
+{% block content %}
+<style>
+  .ah-wrap{ max-width:1240px; margin:0 auto; display:grid; gap:12px; }
+  .ah-hero{ padding:16px; }
+  .ah-title{ font-size:15px; font-weight:var(--fwBold); }
+  .ah-sub{ margin-top:6px; color:var(--mut); font-size:12.5px; line-height:1.7; }
+  .ah-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+</style>
+
+<div class="ah-wrap">
+  <div class="card ah-hero">
+    <div class="ah-title">لوحة الإدارة</div>
+    <div class="ah-sub">
+      هنا سيكون مركز التحكم: صلاحيات، رفع البيانات، إعدادات الفرص، تقارير… إلخ.
+    </div>
+
+    <div class="ah-actions">
+      <a class="btn" href="{% url 'nominations:applications_list' %}">غرفة العمليات</a>
+      <a class="btn" href="{% url 'nominations:top3_per_opportunity' %}">Top3</a>
+      <a class="btn" href="{% url 'nominations:finalists_per_opportunity' %}">النهائي</a>
+      <a class="btn" href="{% url 'nominations:admin_logout' %}">تسجيل الخروج</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

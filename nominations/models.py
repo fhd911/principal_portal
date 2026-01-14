@@ -33,21 +33,48 @@ class Candidate(TimeStampedModel):
     class Meta:
         verbose_name = "مرشح"
         verbose_name_plural = "المرشحون"
+        indexes = [
+            models.Index(fields=["national_id"]),
+            models.Index(fields=["full_name"]),
+        ]
 
     def __str__(self) -> str:
         return f"{self.full_name} ({self.national_id})"
 
 
 class Opportunity(TimeStampedModel):
+    # ✅ أقسام البوابة (Tracks)
+    TRACK_PRINCIPAL = "principal"
+    TRACK_DEPUTY = "deputy"
+
+    TRACK_CHOICES = [
+        (TRACK_PRINCIPAL, "فرصة مدير"),
+        (TRACK_DEPUTY, "فرصة وكيل"),
+    ]
+
     name = models.CharField("الفرصة (المدرسة)", max_length=255, unique=True)
     sector = models.CharField("قطاع الفرصة", max_length=255, blank=True, default="")
     job_title = models.CharField("الوظيفة المتقدم عليها", max_length=120, blank=True, default="")
+
+    # ✅ القسم/المسار
+    track = models.CharField(
+        "قسم الفرصة",
+        max_length=20,
+        choices=TRACK_CHOICES,
+        default=TRACK_PRINCIPAL,   # ✅ كل بياناتك الحالية تعتبر "مدير" افتراضًا
+        db_index=True,
+    )
 
     is_open = models.BooleanField("مفتوحة", default=True)
 
     class Meta:
         verbose_name = "فرصة"
         verbose_name_plural = "الفرص"
+        indexes = [
+            models.Index(fields=["track"]),
+            models.Index(fields=["sector"]),
+            models.Index(fields=["job_title"]),
+        ]
 
     def __str__(self) -> str:
         return self.name
@@ -71,6 +98,10 @@ class Reason(models.Model):
     class Meta:
         verbose_name = "سبب"
         verbose_name_plural = "الأسباب"
+        indexes = [
+            models.Index(fields=["type"]),
+            models.Index(fields=["is_active"]),
+        ]
 
     def __str__(self) -> str:
         return self.title
@@ -133,6 +164,13 @@ class Application(TimeStampedModel):
         verbose_name = "طلب ترشيح"
         verbose_name_plural = "طلبات الترشيح"
         unique_together = [("candidate", "opportunity")]
+        indexes = [
+            models.Index(fields=["status"]),
+            models.Index(fields=["eligible_auto"]),
+            models.Index(fields=["override_enabled"]),
+            models.Index(fields=["updated_at"]),
+            models.Index(fields=["opportunity", "status"]),
+        ]
 
     def __str__(self) -> str:
         return f"{self.candidate} -> {self.opportunity}"
@@ -177,6 +215,10 @@ class ApplicationReason(models.Model):
         verbose_name = "سبب للطلب"
         verbose_name_plural = "أسباب الطلب"
         unique_together = [("application", "reason")]
+        indexes = [
+            models.Index(fields=["application"]),
+            models.Index(fields=["reason"]),
+        ]
 
 
 class AuditLog(models.Model):
@@ -191,6 +233,10 @@ class AuditLog(models.Model):
         verbose_name = "سجل تغييرات"
         verbose_name_plural = "سجل التغييرات"
         ordering = ["-at"]
+        indexes = [
+            models.Index(fields=["at"]),
+            models.Index(fields=["application"]),
+        ]
 
 
 # ==========================================
@@ -214,6 +260,10 @@ class SavedView(models.Model):
         verbose_name = "عرض محفوظ"
         verbose_name_plural = "العروض المحفوظة"
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["created_at"]),
+            models.Index(fields=["is_shared"]),
+        ]
 
     def __str__(self) -> str:
         return self.name
