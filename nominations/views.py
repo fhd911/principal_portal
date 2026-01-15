@@ -21,7 +21,7 @@ from django.db.models import (
     When,
     Window,
 )
-from django.db.models.functions import Cast, Coalesce, NullIf
+from django.db.models.functions import Cast, Coalesce, NullIf, Replace
 from django.db.models.functions.window import RowNumber
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -128,8 +128,8 @@ def admin_logout(request: HttpRequest) -> HttpResponse:
 # Track / Section helpers
 # =========================
 _TRACK_SLUG_TO_VALUE = {
-    "principal": getattr(Opportunity, "TRACK_PRINCIPAL", "PRINCIPAL"),
-    "deputy": getattr(Opportunity, "TRACK_DEPUTY", "DEPUTY"),
+    "principal": getattr(Opportunity, "TRACK_PRINCIPAL", "principal"),
+    "deputy": getattr(Opportunity, "TRACK_DEPUTY", "deputy"),
 }
 _TRACK_VALUE_TO_SLUG = {v: k for k, v in _TRACK_SLUG_TO_VALUE.items()}
 
@@ -176,6 +176,41 @@ def _log(app: Application, action: str, before: str, after: str, user):
         after=after,
         by=user if user.is_authenticated else None,
     )
+
+
+# =========================
+# ✅ Eligibility fallback (مهم)
+# =========================
+def _recompute_eligibility_safely(app: Application) -> None:
+    """
+    ✅ يحسب الأهلية بالطريقة الصحيحة حتى لو الموديل لم يُحدّث
+    المنطق:
+    - مدير حالي OR سنوات مدير > 0 OR admin_experience_text == "نعم"
+    - OR سنوات وكيل >= 3
+    """
+    if hasattr(app, "recompute_eligibility"):
+        try:
+            app.recompute_eligibility()
+        except Exception:
+            pass
+
+    c = app.candidate
+
+    current = (getattr(c, "current_job", "") or "").strip()
+    admin_exp = (getattr(c, "admin_experience_text", "") or "").strip()
+
+    def _yes(v: str) -> bool:
+        v = (v or "").strip()
+        return v in ("نعم", "نعم.", "1", "true", "True", "YES", "Yes", "yes")
+
+    is_current_manager = "مدير" in current
+    was_manager = float(getattr(c, "years_manager") or 0) > 0
+    admin_yes = _yes(admin_exp)
+    years_deputy_ok = float(getattr(c, "years_deputy") or 0) >= 3
+
+    app.rule1_manager_or_was = bool(is_current_manager or was_manager or admin_yes)
+    app.rule2_deputy_years = bool(years_deputy_ok)
+    app.eligible_auto = bool(app.rule1_manager_or_was or app.rule2_deputy_years)
 
 
 # =========================
@@ -275,7 +310,10 @@ def _apply_filters_from_get(base, getdict, track_slug: str = ""):
     elif quick == "override":
         qs = qs.filter(override_enabled=True)
     elif quick == "no_interview":
-        qs = qs.filter(Q(interview_score__isnull=True) | Q(interview_score=""))
+        # ✅ FIX: لا تقارن DecimalField بـ "" لأنها تسبب ValidationError
+        # إذا عندك "0" يعتبر لا توجد مقابلة، فعّل السطر الثاني.
+        qs = qs.filter(interview_score__isnull=True)
+        # qs = qs.filter(Q(interview_score__isnull=True) | Q(interview_score=0))
 
     qs = _rank_annotation_qs(qs)
     order_exprs = _order_exprs_for_sort(sort)
@@ -429,18 +467,12 @@ def delete_saved_view(request: HttpRequest, pk: int):
 
 
 # ==========================================
-# ✅ Excel Template (Dynamic) — كود كامل
+# ✅ Excel Template (Dynamic)
 # ==========================================
 @login_required
 def download_excel_template(request: HttpRequest, **kwargs) -> HttpResponse:
     """
     يولّد Excel Template ديناميكيًا (بدون ملف ثابت).
-    ملف واحد يحتوي 3 أوراق:
-      1) Candidates
-      2) Applications
-      3) README
-
-    يدعم track عبر kwargs أو ?track=principal/deputy لإضافة قيمة افتراضية في ورقة Applications.
     """
     track_slug = _get_track_slug_from_request(request, kwargs)
     track_value = _track_value_from_slug(track_slug)
@@ -463,106 +495,80 @@ def download_excel_template(request: HttpRequest, **kwargs) -> HttpResponse:
         for i, w in enumerate(widths, start=1):
             ws.column_dimensions[get_column_letter(i)].width = w
 
-    # =========================
-    # Sheet 1: Candidates
-    # =========================
+    # Sheet 1
     ws1 = wb.active
     ws1.title = "Candidates"
-
     cand_headers = [
-        "national_id",          # السجل المدني
-        "full_name",            # الاسم
-        "current_job",          # الوظيفة الحالية
-        "rank_title",           # الرتبة
-        "candidate_school",     # مدرسة المتقدم
-        "years_manager",        # سنوات مدير (رقم)
-        "years_deputy",         # سنوات وكيل (رقم)
-        "mobile",               # الجوال (اختياري)
+        "national_id",
+        "full_name",
+        "current_job",
+        "rank_title",
+        "candidate_school",
+        "admin_experience_text",  # ✅ مهم
+        "years_manager",
+        "years_deputy",
+        "mobile",
     ]
     ws1.append(cand_headers)
     _apply_header_style(ws1, 1)
-    ws1.append(["1012345678", "مثال: محمد أحمد", "وكيل", "ممارس", "ابتدائية...", 0, 3, "05xxxxxxxx"])
-    _set_widths(ws1, [16, 26, 18, 14, 24, 14, 14, 16])
+    ws1.append(
+        ["1012345678", "مثال: محمد أحمد", "معلم", "ممارس", "ابتدائية...", "نعم", 0, 3, "05xxxxxxxx"]
+    )
+    _set_widths(ws1, [16, 26, 16, 14, 24, 22, 14, 14, 16])
 
-    dv_num = DataValidation(type="decimal", operator="greaterThanOrEqual", formula1="0", allow_blank=True)
-    dv_num.error = "القيمة يجب أن تكون رقمًا ≥ 0"
-    dv_num.errorTitle = "خطأ"
+    dv_num = DataValidation(
+        type="decimal", operator="greaterThanOrEqual", formula1="0", allow_blank=True
+    )
     ws1.add_data_validation(dv_num)
-    dv_num.add("F2:F5000")
     dv_num.add("G2:G5000")
+    dv_num.add("H2:H5000")
 
-    # =========================
-    # Sheet 2: Applications
-    # =========================
+    dv_yesno = DataValidation(type="list", formula1='"نعم,لا"', allow_blank=True)
+    ws1.add_data_validation(dv_yesno)
+    dv_yesno.add("F2:F5000")
+
+    # Sheet 2
     ws2 = wb.create_sheet("Applications")
-
     app_headers = [
-        "candidate_national_id",  # يربط بالمرشح
-        "opportunity_name",       # اسم الفرصة
-        "sector",                 # القطاع
-        "job_title",              # المسمى (اختياري)
-        "track",                  # القسم (PRINCIPAL/DEPUTY) أو فارغ
-        "status",                 # حالة الطلب (اختياري)
-        "file_score",             # درجة الملف (اختياري)
-        "interview_score",        # درجة المقابلة (اختياري)
-        "override_enabled",       # نعم/لا
-        "override_reason",        # سبب (اختياري)
+        "candidate_national_id",
+        "opportunity_name",
+        "sector",
+        "job_title",
+        "track",
+        "status",
+        "file_score",
+        "interview_score",
+        "override_enabled",
+        "override_reason",
     ]
     ws2.append(app_headers)
     _apply_header_style(ws2, 1)
-
     ws2.append(
         ["1012345678", "ابتدائية الملك...", "شمال", "مدير مدرسة", track_value or "", "", "", "", "لا", ""]
     )
     _set_widths(ws2, [20, 26, 16, 18, 14, 14, 12, 14, 14, 28])
 
-    dv_yesno = DataValidation(type="list", formula1='"نعم,لا"', allow_blank=True)
-    dv_yesno.error = "اختر: نعم أو لا"
-    dv_yesno.errorTitle = "قيمة غير صحيحة"
-    ws2.add_data_validation(dv_yesno)
-    dv_yesno.add("I2:I5000")
+    dv_yesno2 = DataValidation(type="list", formula1='"نعم,لا"', allow_blank=True)
+    ws2.add_data_validation(dv_yesno2)
+    dv_yesno2.add("I2:I5000")
 
-    # status keys من STATUS_CHOICES (اختياري)
-    try:
-        status_keys = [k for k, _ in Application.STATUS_CHOICES]
-        if status_keys:
-            dv_status = DataValidation(type="list", formula1=f'"{",".join(status_keys)}"', allow_blank=True)
-            ws2.add_data_validation(dv_status)
-            dv_status.add("F2:F5000")
-    except Exception:
-        pass
-
-    dv_score = DataValidation(type="decimal", operator="between", formula1="0", formula2="100", allow_blank=True)
-    dv_score.error = "الدرجة يجب أن تكون بين 0 و 100"
-    dv_score.errorTitle = "خطأ"
-    ws2.add_data_validation(dv_score)
-    dv_score.add("G2:G5000")
-    dv_score.add("H2:H5000")
-
-    # =========================
-    # Sheet 3: README
-    # =========================
+    # Sheet 3
     ws3 = wb.create_sheet("README")
     ws3.append(["Excel Template — تعليمات"])
     ws3["A1"].font = Font(bold=True, size=14)
     ws3["A1"].alignment = Alignment(horizontal="right")
 
     lines = [
-        "1) Candidates: أدخل بيانات المرشحين (national_id يجب أن يكون صحيحًا).",
-        "2) Applications: أدخل الطلبات واربطها بالمرشح عبر candidate_national_id.",
-        "3) درجات الملف/المقابلة اختيارية ويمكن إدخالها لاحقًا.",
-        "4) override_enabled: اختر (نعم/لا).",
-        f"5) track الحالي في الرابط: {track_slug or 'غير محدد'}",
+        "1) Candidates: أدخل المرشحين.",
+        "2) admin_experience_text: اختر نعم/لا (مهم للأهلية).",
+        "3) Applications: أدخل الطلبات واربطها عبر candidate_national_id.",
+        "4) سنوات الخبرة يمكن كتابتها: 15,00 أو 15٫00 أو 15.00",
     ]
     for i, s in enumerate(lines, start=3):
         ws3[f"A{i}"] = s
         ws3[f"A{i}"].alignment = Alignment(horizontal="right", wrap_text=True)
+    ws3.column_dimensions["A"].width = 90
 
-    ws3.column_dimensions["A"].width = 80
-
-    # =========================
-    # Output
-    # =========================
     bio = BytesIO()
     wb.save(bio)
     bio.seek(0)
@@ -577,7 +583,7 @@ def download_excel_template(request: HttpRequest, **kwargs) -> HttpResponse:
 
 
 # ==========================================
-# Export Excel (تصدير البيانات الحالية)
+# Export Excel
 # ==========================================
 @login_required
 def export_excel(request: HttpRequest, **kwargs) -> HttpResponse:
@@ -600,6 +606,7 @@ def export_excel(request: HttpRequest, **kwargs) -> HttpResponse:
         "الوظيفة الحالية",
         "الرتبة",
         "مدرسة المتقدم",
+        "سبق العمل بالإدارة",
         "الفرصة (المدرسة)",
         "القطاع",
         "المسمى",
@@ -631,21 +638,18 @@ def export_excel(request: HttpRequest, **kwargs) -> HttpResponse:
                 getattr(c, "current_job", "") or "",
                 getattr(c, "rank_title", "") or "",
                 getattr(c, "candidate_school", "") or "",
+                getattr(c, "admin_experience_text", "") or "",
                 getattr(o, "name", "") or "",
                 getattr(o, "sector", "") or "",
                 getattr(o, "job_title", "") or "",
                 track_label,
-                a.get_status_display()
-                if hasattr(a, "get_status_display")
-                else (getattr(a, "status", "") or ""),
+                a.get_status_display() if hasattr(a, "get_status_display") else (a.status or ""),
                 "مؤهل" if a.eligible_auto else "غير مؤهل",
                 "نعم" if a.override_enabled else "لا",
                 float(a.file_score) if a.file_score is not None else "",
                 float(a.interview_score) if a.interview_score is not None else "",
                 float(a.total_score) if a.total_score is not None else "",
-                timezone.localtime(a.updated_at).strftime("%Y-%m-%d %H:%M")
-                if a.updated_at
-                else "",
+                timezone.localtime(a.updated_at).strftime("%Y-%m-%d %H:%M") if a.updated_at else "",
             ]
         )
 
@@ -706,12 +710,14 @@ def application_detail(request: HttpRequest, pk: int):
             if obj.override_enabled and not app.override_enabled:
                 obj.override_by = request.user
                 obj.override_at = timezone.now()
+
             if not obj.override_enabled:
                 obj.override_by = None
                 obj.override_at = None
                 obj.override_reason = obj.override_reason or ""
 
-            obj.recompute_eligibility()
+            _recompute_eligibility_safely(obj)
+
             obj.recompute_total()
             obj.save()
 
@@ -745,18 +751,10 @@ def application_detail(request: HttpRequest, pk: int):
 @login_required
 @transaction.atomic
 def bulk_scores(request: HttpRequest, **kwargs):
-    if request.user.is_authenticated:
-        # دخول مسموح لأي مستخدم مسجل، لكن لو تبغاه للإدارة فقط:
-        # staff_check = _require_staff_or_redirect(request)
-        # if staff_check: return staff_check
-        pass
-
     track_slug = _get_track_slug_from_request(request, kwargs)
     track_value = _track_value_from_slug(track_slug)
 
-    qs = Application.objects.select_related("candidate", "opportunity").order_by(
-        "-updated_at"
-    )
+    qs = Application.objects.select_related("candidate", "opportunity").order_by("-updated_at")
     if track_value:
         qs = qs.filter(opportunity__track=track_value)
 
@@ -770,38 +768,33 @@ def bulk_scores(request: HttpRequest, **kwargs):
 
     if request.method == "POST":
         ok = 0
+        now = timezone.now()
+
         for app in apps:
             file_val = request.POST.get(f"file_{app.id}") or ""
             interview_val = request.POST.get(f"interview_{app.id}") or ""
 
             form = BulkScoresForm(
-                {
-                    "application_id": app.id,
-                    "file_score": file_val,
-                    "interview_score": interview_val,
-                }
+                {"application_id": app.id, "file_score": file_val, "interview_score": interview_val}
             )
             if not form.is_valid():
                 continue
 
             cd = form.cleaned_data
-            before = (
-                f"file={app.file_score}, interview={app.interview_score}, total={app.total_score}"
-            )
+            before = f"file={app.file_score}, interview={app.interview_score}, total={app.total_score}"
 
             app.file_score = cd["file_score"]
             app.interview_score = cd["interview_score"]
             app.recompute_total()
+            app.updated_at = now
 
             app.save(update_fields=["file_score", "interview_score", "total_score", "updated_at"])
-            after = (
-                f"file={app.file_score}, interview={app.interview_score}, total={app.total_score}"
-            )
+
+            after = f"file={app.file_score}, interview={app.interview_score}, total={app.total_score}"
             _log(app, "Bulk Scores Update", before, after, request.user)
             ok += 1
 
         messages.success(request, f"تم حفظ درجات {ok} طلب ✅")
-
         url = reverse("nominations:bulk_scores")
         if track_slug:
             return redirect(f"{url}?{urlencode({'track': track_slug})}")
@@ -810,12 +803,31 @@ def bulk_scores(request: HttpRequest, **kwargs):
     return render(
         request,
         "nominations/bulk_scores.html",
-        {
-            "apps": apps,
-            "only": only,
-            "status_choices": Application.STATUS_CHOICES,
-            "track": track_slug,
-        },
+        {"apps": apps, "only": only, "status_choices": Application.STATUS_CHOICES, "track": track_slug},
+    )
+
+
+# ==========================================
+# ✅ helper: clean cast years safely داخل DB
+# ==========================================
+def _years_float_expr(field_path: str):
+    """
+    يحوّل:
+      - 15,00 => 15.00
+      - 15٫00 => 15.00
+    ثم Cast إلى Float
+    """
+    return Coalesce(
+        Cast(
+            Replace(
+                Replace(NullIf(F(field_path), Value("")), Value("٫"), Value(".")),
+                Value(","),
+                Value("."),
+            ),
+            FloatField(),
+        ),
+        Value(0.0),
+        output_field=FloatField(),
     )
 
 
@@ -839,28 +851,25 @@ def auto_pick_top_per_opportunity(request: HttpRequest, **kwargs):
 
     qs = _rank_annotation_qs(base)
 
-    years_manager_f = Coalesce(
-        Cast(NullIf(F("candidate__years_manager"), Value("")), FloatField()),
-        Value(0.0),
-        output_field=FloatField(),
-    )
-    years_deputy_f = Coalesce(
-        Cast(NullIf(F("candidate__years_deputy"), Value("")), FloatField()),
-        Value(0.0),
-        output_field=FloatField(),
+    years_manager_f = _years_float_expr("candidate__years_manager")
+    years_deputy_f = _years_float_expr("candidate__years_deputy")
+
+    admin_yes_flag = Case(
+        When(candidate__admin_experience_text__icontains="نعم", then=Value(1)),
+        default=Value(0),
+        output_field=IntegerField(),
     )
 
     qs = qs.annotate(
         years_manager_f=years_manager_f,
         years_deputy_f=years_deputy_f,
+        admin_yes_flag=admin_yes_flag,
     ).annotate(
         priority_flag=Case(
             When(candidate__current_job__icontains="مدير", then=Value(1)),
             When(years_manager_f__gt=0, then=Value(1)),
-            When(
-                Q(candidate__current_job__icontains="وكيل") & Q(years_deputy_f__gte=3),
-                then=Value(1),
-            ),
+            When(admin_yes_flag=1, then=Value(1)),
+            When(years_deputy_f__gte=3, then=Value(1)),
             default=Value(0),
             output_field=IntegerField(),
         )
@@ -896,20 +905,17 @@ def auto_pick_top_per_opportunity(request: HttpRequest, **kwargs):
     )
 
     picked = 0
+    now = timezone.now()
+
     for best in best_qs.iterator(chunk_size=300):
         if best.status == Application.NOMINATED:
             continue
 
         before = f"status={best.status}"
         best.status = Application.NOMINATED
+        best.updated_at = now
         best.save(update_fields=["status", "updated_at"])
-        _log(
-            best,
-            "Auto Pick Top (priority/eligible/override)",
-            before,
-            f"status={best.status}",
-            request.user,
-        )
+        _log(best, "Auto Pick Top", before, f"status={best.status}", request.user)
         picked += 1
 
     messages.success(
@@ -962,7 +968,7 @@ def clear_nominations(request: HttpRequest, **kwargs):
 
 
 # ==========================================
-# Admin Screens (Lookup + Finalists)
+# Admin Screens
 # ==========================================
 @login_required
 def admin_lookup(request: HttpRequest, **kwargs):
@@ -1115,13 +1121,22 @@ def finalists_per_opportunity(request: HttpRequest, **kwargs):
 # Top 3 helpers
 # ==========================================================
 def _to_float_safe(v: Any) -> float:
+    """
+    تحويل آمن يدعم:
+      - 15,00
+      - 15٫00
+      - 15.00
+    """
     try:
         if v is None:
             return 0.0
         if isinstance(v, (int, float)):
             return float(v)
         s = str(v).strip()
-        return float(s) if s else 0.0
+        if not s:
+            return 0.0
+        s = s.replace("٫", ".").replace(",", ".")
+        return float(s)
     except Exception:
         return 0.0
 
@@ -1129,15 +1144,18 @@ def _to_float_safe(v: Any) -> float:
 def _priority_reason(app: Application) -> str:
     c = app.candidate
     job = (getattr(c, "current_job", "") or "").strip()
+    admin_exp = (getattr(c, "admin_experience_text", "") or "").strip()
     ym = _to_float_safe(getattr(c, "years_manager", 0))
     yd = _to_float_safe(getattr(c, "years_deputy", 0))
 
     if "مدير" in job:
         return "أولوية: مدير حالي"
+    if admin_exp == "نعم":
+        return "أولوية: سبق العمل في الإدارة المدرسية"
     if ym > 0:
-        return "أولوية: سبق له إدارة"
-    if ("وكيل" in job) and (yd >= 3):
-        return "أولوية: وكيل ≥ 3 سنوات"
+        return "أولوية: سبق له إدارة (سنوات مدير)"
+    if yd >= 3:
+        return "أولوية: خبرة وكيل ≥ 3 سنوات"
     return ""
 
 
@@ -1292,28 +1310,25 @@ def top3_per_opportunity(request: HttpRequest, **kwargs) -> HttpResponse:
 
     base = _rank_annotation_qs(base)
 
-    years_manager_f = Coalesce(
-        Cast(NullIf(F("candidate__years_manager"), Value("")), FloatField()),
-        Value(0.0),
-        output_field=FloatField(),
-    )
-    years_deputy_f = Coalesce(
-        Cast(NullIf(F("candidate__years_deputy"), Value("")), FloatField()),
-        Value(0.0),
-        output_field=FloatField(),
+    years_manager_f = _years_float_expr("candidate__years_manager")
+    years_deputy_f = _years_float_expr("candidate__years_deputy")
+
+    admin_yes_flag = Case(
+        When(candidate__admin_experience_text__icontains="نعم", then=Value(1)),
+        default=Value(0),
+        output_field=IntegerField(),
     )
 
     base = base.annotate(
         years_manager_f=years_manager_f,
         years_deputy_f=years_deputy_f,
+        admin_yes_flag=admin_yes_flag,
     ).annotate(
         priority_flag=Case(
             When(candidate__current_job__icontains="مدير", then=Value(1)),
             When(years_manager_f__gt=0, then=Value(1)),
-            When(
-                Q(candidate__current_job__icontains="وكيل") & Q(years_deputy_f__gte=3),
-                then=Value(1),
-            ),
+            When(admin_yes_flag=1, then=Value(1)),
+            When(years_deputy_f__gte=3, then=Value(1)),
             default=Value(0),
             output_field=IntegerField(),
         )
@@ -1416,7 +1431,7 @@ def top3_per_opportunity(request: HttpRequest, **kwargs) -> HttpResponse:
 def toggle_nomination(request: HttpRequest, app_id: int, **kwargs) -> HttpResponse:
     """
     اعتماد/إلغاء اعتماد من شاشة Top3 مع ضمان مرشح واحد لكل فرصة
-    + حماية track: لا يسمح بترشيح طلب خارج القسم الحالي إن كان محدد.
+    + حماية track
     """
     staff_check = _require_staff_or_redirect(request)
     if staff_check:
@@ -1449,20 +1464,14 @@ def toggle_nomination(request: HttpRequest, app_id: int, **kwargs) -> HttpRespon
             other.status = Application.INTERVIEW
             other.updated_at = now
             other.save(update_fields=["status", "updated_at"])
-            _log(
-                other,
-                "Auto Un-Nominate (Another Candidate Approved)",
-                before_other,
-                f"status={other.status}",
-                request.user,
-            )
+            _log(other, "Auto Un-Nominate", before_other, f"status={other.status}", request.user)
 
         if app.status != Application.NOMINATED:
             before = f"status={app.status}"
             app.status = Application.NOMINATED
             app.updated_at = now
             app.save(update_fields=["status", "updated_at"])
-            _log(app, "Nominate (Top3 Screen)", before, f"status={app.status}", request.user)
+            _log(app, "Nominate (Top3)", before, f"status={app.status}", request.user)
             messages.success(request, "تم اعتماد المرشح ✅")
         else:
             messages.info(request, "الطلب معتمد مسبقًا.")
@@ -1475,7 +1484,7 @@ def toggle_nomination(request: HttpRequest, app_id: int, **kwargs) -> HttpRespon
             app.status = Application.INTERVIEW
             app.updated_at = now
             app.save(update_fields=["status", "updated_at"])
-            _log(app, "Un-Nominate (Top3 Screen)", before, f"status={app.status}", request.user)
+            _log(app, "Un-Nominate (Top3)", before, f"status={app.status}", request.user)
             messages.success(request, "تم إلغاء الاعتماد ↩️")
         else:
             messages.info(request, "الطلب غير معتمد أساسًا.")
@@ -1483,3 +1492,39 @@ def toggle_nomination(request: HttpRequest, app_id: int, **kwargs) -> HttpRespon
 
     messages.error(request, "أمر غير معروف.")
     return redirect(next_url)
+
+
+# ==========================================================
+# ✅ Recompute eligibility for ALL (endpoint)
+# ==========================================================
+@login_required
+@require_POST
+@transaction.atomic
+def recompute_all_eligibility(request: HttpRequest, **kwargs) -> HttpResponse:
+    """
+    ✅ يعيد احتساب الأهلية لكل الطلبات (مفيد بعد استيراد Excel)
+    """
+    staff_check = _require_staff_or_redirect(request)
+    if staff_check:
+        return staff_check
+
+    track_slug = _get_track_slug_from_request(request, kwargs)
+    track_value = _track_value_from_slug(track_slug)
+
+    qs = Application.objects.select_related("candidate", "opportunity").all()
+    if track_value:
+        qs = qs.filter(opportunity__track=track_value)
+
+    changed = 0
+    now = timezone.now()
+
+    for app in qs.iterator(chunk_size=500):
+        old = app.eligible_auto
+        _recompute_eligibility_safely(app)
+        app.updated_at = now
+        app.save(update_fields=["rule1_manager_or_was", "rule2_deputy_years", "eligible_auto", "updated_at"])
+        if old != app.eligible_auto:
+            changed += 1
+
+    messages.success(request, f"تم إعادة احتساب الأهلية ✅ (تغيّر: {changed})")
+    return redirect("nominations:applications_list")

@@ -43,7 +43,7 @@
   .pill.warn{ border-color:rgba(245,158,11,.22); background:rgba(245,158,11,.10); color:var(--warn); }
   .pill.soft{ border-color:rgba(15,23,42,.08); background:rgba(15,23,42,.03); color:var(--txt); }
 
-  /* ✅ زر خطر */
+  /* Buttons */
   .btn.danger{
     border-color:rgba(239,68,68,.25) !important;
     background:rgba(239,68,68,.08) !important;
@@ -55,9 +55,20 @@
     border-color: rgba(239,68,68,.95) !important;
     color:#fff !important;
   }
+  .btn.info{
+    border-color:rgba(2,132,199,.22) !important;
+    background:rgba(2,132,199,.08) !important;
+    color:#075985 !important;
+  }
+  .btn.info:hover{ background:rgba(2,132,199,.12) !important; }
+  .btn.info.solid{
+    background: rgba(2,132,199,.92) !important;
+    border-color: rgba(2,132,199,.92) !important;
+    color:#fff !important;
+  }
 
   /* =========================
-     Filters card (compact)
+     Filters card
      ========================= */
   .filters.card{ padding:10px; }
   .filtersHead{
@@ -67,21 +78,9 @@
     border-bottom:1px solid var(--line);
     margin-bottom:8px;
   }
-  .filtersTitle{
-    margin:0;
-    font-weight:650;
-    font-size:14.5px;
-    letter-spacing:.2px;
-  }
-  .filtersSub{
-    margin-top:4px;
-    color:var(--mut);
-    font-size:12.5px;
-    font-weight:600;
-  }
-  .filtersActions{
-    display:flex; gap:8px; flex-wrap:wrap; align-items:center;
-  }
+  .filtersTitle{ margin:0; font-weight:650; font-size:14.5px; letter-spacing:.2px; }
+  .filtersSub{ margin-top:4px; color:var(--mut); font-size:12.5px; font-weight:600; }
+  .filtersActions{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 
   .grid{
     display:grid;
@@ -127,7 +126,6 @@
   .leftBtns, .rightBtns{
     display:flex; gap:8px; flex-wrap:wrap; align-items:center;
   }
-
   .miniLabel{ color:var(--mut); font-size:12.5px; font-weight:600; }
   .miniSelect{
     height:36px;
@@ -140,9 +138,7 @@
     min-width:190px;
   }
 
-  /* =========================
-     Quick filters (segmented pills)
-     ========================= */
+  /* Quick filters */
   .quickWrap{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   .seg{
     display:flex;
@@ -176,8 +172,6 @@
     background:rgba(16,124,65,.10);
     color:var(--brand);
   }
-
-  /* ✅ Top-per-opportunity toggle */
   .qbtn.top{
     border-color:rgba(2,132,199,.20);
     background:rgba(2,132,199,.06);
@@ -189,9 +183,7 @@
     color:#075985;
   }
 
-  /* =========================
-     Saved Views
-     ========================= */
+  /* Saved Views */
   .sv{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   .sv select{
     height:36px;
@@ -215,7 +207,7 @@
   }
 
   /* =========================
-     Table card
+     List card
      ========================= */
   .tableCard{ padding:10px; }
   .tableTop{
@@ -234,65 +226,217 @@
     border:1px solid var(--line);
     background:#fff;
     max-height: calc(100vh - 385px);
+    padding:10px;
   }
 
-  table{
-    width:100%;
-    border-collapse:separate;
-    border-spacing:0 10px;
-    min-width:980px;
+  /* ✅ Global group controls */
+  .groupControls{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    padding:8px 10px;
+    border:1px dashed rgba(15,23,42,.12);
+    border-radius:14px;
+    background:rgba(15,23,42,.02);
+    margin:8px 0 12px;
   }
-  thead th{
-    position:sticky;
-    top:0;
-    z-index:5;
-    background:rgba(246,248,252,.92);
-    backdrop-filter: blur(10px);
-    border-bottom:1px solid var(--line);
-    padding:12px 12px;
-    color:var(--mut);
-    font-size:12.5px;
-    font-weight:600;
-    text-align:right;
-    white-space:nowrap;
-  }
-  tbody td{
-    padding:14px 12px;
+  .gcLeft, .gcRight{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .gcBtn{
+    height:34px;
+    padding:0 12px;
+    border-radius:12px;
+    border:1px solid var(--line);
     background:#fff;
-    border:1px solid var(--line2);
-    border-left:none; border-right:none;
-    vertical-align:middle;
-  }
-  tbody tr td:first-child{
-    border-right:1px solid var(--line2);
-    border-top-right-radius:16px;
-    border-bottom-right-radius:16px;
-  }
-  tbody tr td:last-child{
-    border-left:1px solid var(--line2);
-    border-top-left-radius:16px;
-    border-bottom-left-radius:16px;
-  }
-  tbody tr:hover td{
-    box-shadow:0 14px 30px rgba(15,23,42,.06);
-    transform: translateY(-1px);
+    cursor:pointer;
+    font-family:var(--ff);
+    font-weight:800;
+    font-size:12.5px;
+    color:var(--txt);
     transition:.12s ease;
   }
+  .gcBtn:hover{ background:rgba(15,23,42,.03); }
+  .gcBtn.openAll{
+    border-color:rgba(16,124,65,.22);
+    background:rgba(16,124,65,.08);
+    color:var(--brand);
+  }
+  .gcBtn.closeAll{
+    border-color:rgba(239,68,68,.20);
+    background:rgba(239,68,68,.06);
+    color:var(--bad);
+  }
+  .gcNote{ color:var(--mut); font-weight:700; font-size:12.5px; }
 
-  /* Candidate cell */
-  .cand{ display:flex; gap:12px; align-items:flex-start; min-width:320px; }
-  .av{
-    width:40px; height:40px;
+  /* =========================
+     ✅ Group Cards
+     ========================= */
+  .group{
+    border:1px solid var(--line2);
+    border-radius:18px;
+    background:#fff;
+    box-shadow:0 12px 28px rgba(15,23,42,.05);
+    overflow:hidden;
+    margin-bottom:10px;
+  }
+  .group summary{
+    list-style:none;
+    cursor:pointer;
+    user-select:none;
+    padding:14px 14px;
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
+    background:linear-gradient(135deg, rgba(16,124,65,.08), rgba(2,132,199,.06));
+    border-bottom:1px solid var(--line);
+  }
+  .group summary::-webkit-details-marker{ display:none; }
+
+  .gLeft{ display:grid; gap:6px; min-width:0; }
+  .gTitle{
+    font-weight:900;
+    font-size:14.5px;
+    color:var(--txt);
+    line-height:1.35;
+  }
+  .gSub{
+    color:var(--mut);
+    font-size:12.5px;
+    font-weight:650;
+    line-height:1.6;
+  }
+  .gRight{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    flex-wrap:wrap;
+    justify-content:flex-start;
+  }
+  .gCount{
+    border:1px solid rgba(2,132,199,.18);
+    background:rgba(2,132,199,.08);
+    color:#075985;
+    border-radius:999px;
+    padding:6px 10px;
+    font-size:12px;
+    font-weight:900;
+    white-space:nowrap;
+  }
+  .gArrow{
+    width:34px; height:34px;
+    border-radius:12px;
+    border:1px solid var(--line);
+    background:#fff;
+    color:var(--mut);
+    display:flex; align-items:center; justify-content:center;
+    transition:.12s ease;
+    flex:0 0 auto;
+  }
+  details[open] .gArrow{ transform: rotate(180deg); color:var(--txt); }
+
+  /* ✅ Search inside group */
+  .gSearch{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+  .gSearch input{
+    height:34px;
+    border-radius:12px;
+    border:1px solid var(--line);
+    padding:0 10px;
+    background:#fff;
+    font-family:var(--ff);
+    font-weight:700;
+    font-size:12.5px;
+    outline:none;
+    min-width:240px;
+    transition:.12s ease;
+  }
+  .gSearch input:focus{
+    border-color:rgba(2,132,199,.35);
+    box-shadow:0 0 0 4px rgba(2,132,199,.10);
+  }
+  .gSearch .hint{
+    font-size:12px;
+    font-weight:800;
+    color:var(--mut);
+    white-space:nowrap;
+  }
+
+  .gBody{ padding:12px; display:grid; gap:10px; }
+
+  /* =========================
+     ✅ Row Cards
+     ========================= */
+  .rowCard{
+    display:grid;
+    grid-template-columns: 2.3fr 2fr 1.05fr 1fr 1.25fr .7fr;
+    gap:12px;
+    align-items:center;
+    padding:14px 14px;
+    border:1px solid var(--line2);
+    border-radius:18px;
+    background:#fff;
+    box-shadow: 0 10px 24px rgba(15,23,42,.05);
+    transition:.12s ease;
+  }
+  .rowCard:hover{
+    box-shadow: 0 18px 36px rgba(15,23,42,.08);
+    transform: translateY(-1px);
+  }
+
+  /* ✅ Top highlight */
+  .rowCard.top1{
+    border-color: rgba(245,158,11,.55);
+    background: linear-gradient(90deg, rgba(245,158,11,.10), rgba(255,255,255,1) 55%);
+  }
+  .rowCard.top2{
+    border-color: rgba(2,132,199,.55);
+    background: linear-gradient(90deg, rgba(2,132,199,.10), rgba(255,255,255,1) 55%);
+  }
+  .rowCard.top3{
+    border-color: rgba(16,124,65,.45);
+    background: linear-gradient(90deg, rgba(16,124,65,.09), rgba(255,255,255,1) 55%);
+  }
+
+  .blkTitle{
+    font-weight:850;
+    font-size:14px;
+    line-height:1.35;
+    color:var(--txt);
+  }
+  .blkMeta{
+    margin-top:4px;
+    font-size:12.5px;
+    font-weight:650;
+    color:var(--mut);
+    line-height:1.6;
+  }
+  .truncate{
+    max-width:100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+
+  /* Candidate block */
+  .candBox{ display:flex; gap:12px; align-items:flex-start; min-width:0; }
+  .candBox .av{
+    width:42px; height:42px;
     border-radius:14px;
     background:rgba(16,124,65,.10);
     display:flex; align-items:center; justify-content:center;
     color:var(--brand);
-    font-weight:650;
+    font-weight:900;
     flex:0 0 auto;
   }
-  .name{ font-weight:650; font-size:14px; line-height:1.35; }
-  .meta{ margin-top:4px; color:var(--mut); font-size:12.5px; font-weight:600; }
+  .candBox .info{ min-width:0; }
 
+  /* Chips */
   .chip{
     display:inline-flex; gap:6px; align-items:center;
     border:1px solid var(--line);
@@ -306,8 +450,59 @@
   .chip.ok{ border-color:rgba(22,163,74,.20); background:rgba(22,163,74,.08); color:var(--ok); }
   .chip.bad{ border-color:rgba(239,68,68,.22); background:rgba(239,68,68,.08); color:var(--bad); }
   .chip.warn{ border-color:rgba(245,158,11,.22); background:rgba(245,158,11,.10); color:var(--warn); }
+  .chipsCol{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
 
-  .openBtn{ height:34px; padding:0 12px; border-radius:12px; }
+  /* Scores */
+  .scoresBox{ display:grid; gap:6px; justify-items:start; }
+  .scoreLine{
+    display:flex; gap:8px; align-items:center;
+    font-size:12.5px; font-weight:750;
+    color:var(--mut);
+  }
+  .scoreVal{ color:var(--txt); font-weight:950; }
+
+  /* ✅ Top badge + Action stack */
+  .topBadge{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    border-radius:999px;
+    padding:6px 10px;
+    font-size:12px;
+    font-weight:950;
+    border:1px solid var(--line);
+    background:#fff;
+    color:var(--txt);
+    box-shadow: 0 10px 22px rgba(15,23,42,.08);
+    white-space:nowrap;
+    width:fit-content;
+  }
+  .topBadge.t1{
+    border-color: rgba(245,158,11,.35);
+    background: rgba(245,158,11,.12);
+    color:#92400e;
+  }
+  .topBadge.t2{
+    border-color: rgba(2,132,199,.30);
+    background: rgba(2,132,199,.12);
+    color:#075985;
+  }
+  .topBadge.t3{
+    border-color: rgba(16,124,65,.30);
+    background: rgba(16,124,65,.12);
+    color:#065f46;
+  }
+
+  .actBox{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    align-items:flex-start;
+    justify-content:center;
+  }
+  .openBtn{ height:36px; padding:0 12px; border-radius:12px; }
+  .actBox .btn{ width:100%; justify-content:center; }
 
   /* Pagination */
   .pager{
@@ -322,7 +517,7 @@
   }
 
   /* =========================
-     ✅ Modal (بديل confirm)
+     ✅ Modal Styles
      ========================= */
   .modalBack{
     position:fixed;
@@ -350,7 +545,6 @@
     align-items:flex-start;
     justify-content:space-between;
     gap:10px;
-    background:linear-gradient(135deg, rgba(239,68,68,.10), rgba(255,255,255,.0));
   }
   .modalTitle{ margin:0; font-size:14.5px; font-weight:750; color:var(--txt); }
   .modalSub{
@@ -364,6 +558,16 @@
   .warnBox{
     border:1px solid rgba(239,68,68,.22);
     background:rgba(239,68,68,.06);
+    border-radius:14px;
+    padding:10px 12px;
+    color:var(--txt);
+    font-size:12.5px;
+    font-weight:650;
+    line-height:1.7;
+  }
+  .infoBox{
+    border:1px solid rgba(2,132,199,.22);
+    background:rgba(2,132,199,.06);
     border-radius:14px;
     padding:10px 12px;
     color:var(--txt);
@@ -394,9 +598,19 @@
   }
   .xBtn:hover{ color:var(--txt); background:rgba(15,23,42,.03); }
 
+  .headDanger{
+    background:linear-gradient(135deg, rgba(239,68,68,.10), rgba(255,255,255,.0));
+  }
+  .headInfo{
+    background:linear-gradient(135deg, rgba(2,132,199,.10), rgba(255,255,255,.0));
+  }
+
   @media (max-width: 1100px){
     .kpis{ grid-template-columns: repeat(2, minmax(0,1fr)); }
     .grid{ grid-template-columns: 1fr 1fr; }
+    .rowCard{ grid-template-columns: 1fr 1fr; }
+    .actBox{ flex-direction:row; align-items:center; }
+    .actBox .btn{ width:auto; }
   }
   @media (max-width: 640px){
     .kpis{ grid-template-columns: 1fr; }
@@ -405,6 +619,10 @@
     .sv input, .sv select{ min-width: 100%; }
     .modalFoot{ justify-content:stretch; }
     .modalFoot .btn{ width:100%; }
+    .rowCard{ grid-template-columns: 1fr; }
+    .actBox{ flex-direction:column; align-items:stretch; }
+    .actBox .btn{ width:100%; }
+    .gSearch input{ min-width: 100%; }
   }
 </style>
 
@@ -454,27 +672,30 @@
       </div>
 
       <div class="filtersActions">
-        {# ✅ التصدير لازم يحمل نفس الفلاتر + top=1 لو كان مفعّل #}
         <a class="btn" href="{% url 'nominations:export_excel' %}?{{ current_qs }}">تصدير Excel</a>
         <a class="btn" href="{% url 'nominations:export_pdf' %}?{{ current_qs }}">تصدير PDF</a>
 
-        <form method="post" action="{% url 'nominations:auto_pick' %}?{{ current_qs }}" style="display:inline;">
+        {% if track == "principal" %}
+          {% url "nominations:recompute_all_eligibility_principal" as recompute_url %}
+        {% elif track == "deputy" %}
+          {% url "nominations:recompute_all_eligibility_deputy" as recompute_url %}
+        {% else %}
+          {% url "nominations:recompute_all_eligibility" as recompute_url %}
+        {% endif %}
+
+        <form id="recomputeEligForm" method="post" action="{{ recompute_url }}" style="display:inline;">
           {% csrf_token %}
-          <button class="btn solid" type="submit" title="يرشح الأعلى لكل فرصة من (المؤهل آليًا أو Override أو أولوية المدير/سابق مدير/وكيل>=3)">
-            ترشيح الأعلى لكل فرصة
-          </button>
+          <button class="btn info" type="button" id="openRecomputeEligModal">إعادة احتساب الأهلية</button>
         </form>
 
-        <!-- ✅ زر إلغاء الترشيحات (Modal) -->
-        <form id="clearNomForm"
-              method="post"
-              action="{% url 'nominations:clear_nominations' %}?{{ current_qs }}"
-              style="display:inline;">
+        <form method="post" action="{% url 'nominations:auto_pick' %}?{{ current_qs }}" style="display:inline;">
           {% csrf_token %}
-          <button class="btn danger" type="button" id="openClearNomModal"
-                  title="إلغاء جميع الترشيحات ضمن الفلاتر الحالية">
-            إلغاء الترشيحات
-          </button>
+          <button class="btn solid" type="submit">ترشيح الأعلى لكل فرصة</button>
+        </form>
+
+        <form id="clearNomForm" method="post" action="{% url 'nominations:clear_nominations' %}?{{ current_qs }}" style="display:inline;">
+          {% csrf_token %}
+          <button class="btn danger" type="button" id="openClearNomModal">إلغاء الترشيحات</button>
         </form>
       </div>
     </div>
@@ -535,33 +756,15 @@
         <div class="rightBtns">
           <div class="quickWrap">
             <div class="seg">
-              {# ملاحظة: current_qs لا يحتوي page لكنه قد يحتوي quick/top، لذلك الروابط هنا تبني بشكل آمن عبر JS أدناه #}
-              <a class="qbtn jsQ {% if quick == '' and top != '1' %}on{% endif %}"
-                 data-quick="" data-top=""
-                 href="#">الكل</a>
-
-              <a class="qbtn jsQ {% if quick == 'nominated' %}on{% endif %}"
-                 data-quick="nominated" data-top=""
-                 href="#">المرشحون</a>
-
-              <a class="qbtn jsQ {% if quick == 'eligible' %}on{% endif %}"
-                 data-quick="eligible" data-top=""
-                 href="#">المؤهلون</a>
-
-              <a class="qbtn jsQ {% if quick == 'override' %}on{% endif %}"
-                 data-quick="override" data-top=""
-                 href="#">Override</a>
-
-              <a class="qbtn jsQ {% if quick == 'no_interview' %}on{% endif %}"
-                 data-quick="no_interview" data-top=""
-                 href="#">بدون مقابلة</a>
-
-              {# ✅ أعلى مرشح لكل فرصة (top=1) #}
+              <a class="qbtn jsQ {% if quick == '' and top != '1' %}on{% endif %}" data-quick="" data-top="" href="#">الكل</a>
+              <a class="qbtn jsQ {% if quick == 'nominated' %}on{% endif %}" data-quick="nominated" data-top="" href="#">المرشحون</a>
+              <a class="qbtn jsQ {% if quick == 'eligible' %}on{% endif %}" data-quick="eligible" data-top="" href="#">المؤهلون</a>
+              <a class="qbtn jsQ {% if quick == 'override' %}on{% endif %}" data-quick="override" data-top="" href="#">Override</a>
+              <a class="qbtn jsQ {% if quick == 'no_interview' %}on{% endif %}" data-quick="no_interview" data-top="" href="#">بدون مقابلة</a>
               <a class="qbtn top jsQ {% if top == '1' %}on{% endif %}"
-                 data-quick="{{ quick }}" data-top="{% if top == '1' %}{% else %}1{% endif %}"
-                 href="#">
-                أعلى مرشح لكل فرصة
-              </a>
+                 data-quick="{{ quick }}"
+                 data-top="{% if top == '1' %}{% else %}1{% endif %}"
+                 href="#">أعلى مرشح لكل فرصة</a>
             </div>
           </div>
 
@@ -576,7 +779,9 @@
             <select onchange="if(this.value){ window.location=this.value; }">
               <option value="">العروض المحفوظة</option>
               {% for sv in saved_views %}
-                <option value="{% url 'nominations:apply_view' sv.pk %}">{{ sv.name }}{% if sv.is_shared %} (مشترك){% endif %}</option>
+                <option value="{% url 'nominations:apply_view' sv.pk %}">
+                  {{ sv.name }}{% if sv.is_shared %} (مشترك){% endif %}
+                </option>
               {% endfor %}
             </select>
           </div>
@@ -585,7 +790,7 @@
     </form>
   </div>
 
-  <!-- Table -->
+  <!-- Grouped List -->
   <div class="card tableCard">
     <div class="tableTop">
       <div class="tableHint">
@@ -599,75 +804,140 @@
     </div>
 
     <div class="scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>المرشح</th>
-            <th>الفرصة</th>
-            <th>الحالة</th>
-            <th>الأهلية</th>
-            <th>الدرجات</th>
-            <th>إجراء</th>
-          </tr>
-        </thead>
 
-        <tbody>
-          {% for a in page.object_list %}
-            <tr>
-              <td>
-                <div class="cand">
+      <!-- ✅ Global controls -->
+      <div class="groupControls">
+        <div class="gcLeft">
+          <button class="gcBtn openAll" type="button" id="openAllGroups">فتح الجميع</button>
+          <button class="gcBtn closeAll" type="button" id="closeAllGroups">طي الجميع</button>
+          <span class="gcNote">تحكم سريع بالمجموعات (المدارس/الفرص)</span>
+        </div>
+        <div class="gcRight">
+          <span class="gcNote">💡 داخل كل مدرسة يوجد بحث فوري</span>
+        </div>
+      </div>
+
+      {% regroup page.object_list by opportunity.name as opp_groups %}
+
+      {% for grp in opp_groups %}
+        <details class="group jsGroup" {% if forloop.first %}open{% endif %} data-group>
+          <summary>
+            <div class="gLeft">
+              <div class="gTitle truncate">{{ grp.grouper }}</div>
+              <div class="gSub truncate">
+                {% with first=grp.list.0 %}
+                  {{ first.opportunity.sector|default:"—" }} — {{ first.opportunity.job_title|default:"—" }}
+                {% endwith %}
+              </div>
+
+              <!-- ✅ Search inside this group -->
+              <div class="gSearch" onclick="event.stopPropagation();">
+                <input
+                  type="search"
+                  class="jsGroupSearch"
+                  placeholder="بحث داخل المدرسة: اسم/سجل/متقدم/وظيفة..."
+                  autocomplete="off"
+                  aria-label="بحث داخل المجموعة"
+                >
+                <span class="hint jsGroupHint">—</span>
+              </div>
+            </div>
+
+            <div class="gRight">
+              <span class="gCount">عدد المرشحين: {{ grp.list|length }}</span>
+              <div class="gArrow">⌄</div>
+            </div>
+          </summary>
+
+          <div class="gBody" data-group-body>
+            {% for a in grp.list %}
+
+              {# ✅ data-search صار آمن (escape) وسطر واحد بدون فواصل أسطر داخل attribute #}
+              {% with ds=a.candidate.full_name|default:"" %}
+              <div class="rowCard jsRow
+                {% if forloop.counter == 1 %}top1
+                {% elif forloop.counter == 2 %}top2
+                {% elif forloop.counter == 3 %}top3
+                {% endif %}"
+                data-search="{{ a.candidate.full_name|default:''|escape }} {{ a.candidate.national_id|default:''|escape }} {{ a.candidate.current_job|default:''|escape }} {{ a.candidate.rank_title|default:''|escape }} {{ a.candidate.candidate_school|default:''|escape }} {{ a.opportunity.name|default:''|escape }} {{ a.opportunity.sector|default:''|escape }} {{ a.opportunity.job_title|default:''|escape }} {{ a.get_status_display|default:''|escape }}"
+              >
+              {% endwith %}
+
+                <!-- Candidate -->
+                <div class="candBox">
                   <div class="av">{{ a.candidate.full_name|slice:":1" }}</div>
-                  <div>
-                    <div class="name">{{ a.candidate.full_name }}</div>
-                    <div class="meta">
-                      السجل: <b>{{ a.candidate.national_id }}</b> — {{ a.candidate.current_job }}
+                  <div class="info">
+                    <div class="blkTitle truncate">{{ a.candidate.full_name }}</div>
+                    <div class="blkMeta truncate">
+                      السجل: <b>{{ a.candidate.national_id }}</b>
+                      — {{ a.candidate.current_job|default:"—" }}
                       {% if a.candidate.rank_title %} — {{ a.candidate.rank_title }}{% endif %}
                     </div>
-                    <div class="meta">مدرسة المتقدم: {{ a.candidate.candidate_school|default:"—" }}</div>
+                    <div class="blkMeta truncate">مدرسة المتقدم: {{ a.candidate.candidate_school|default:"—" }}</div>
                   </div>
                 </div>
-              </td>
 
-              <td>
-                <div class="name" style="font-size:13.5px;">{{ a.opportunity.name }}</div>
-                <div class="meta">{{ a.opportunity.sector|default:"—" }}</div>
-                <div class="meta">{{ a.opportunity.job_title|default:"—" }}</div>
-              </td>
+                <!-- Opportunity -->
+                <div>
+                  <div class="blkTitle truncate">الفرصة</div>
+                  <div class="blkMeta truncate">{{ a.opportunity.name }}</div>
+                  <div class="blkMeta truncate">{{ a.opportunity.sector|default:"—" }}</div>
+                </div>
 
-              <td>
-                <span class="chip">{{ a.get_status_display }}</span>
-                {% if a.override_enabled %}
-                  <div style="margin-top:6px;"><span class="chip warn">Override</span></div>
-                {% endif %}
-              </td>
+                <!-- Status -->
+                <div>
+                  <div class="chipsCol">
+                    <span class="chip">{{ a.get_status_display }}</span>
+                    {% if a.override_enabled %}<span class="chip warn">Override</span>{% endif %}
+                  </div>
+                </div>
 
-              <td>
-                {% if a.eligible_auto %}
-                  <span class="chip ok">مؤهل</span>
-                {% else %}
-                  <span class="chip bad">غير مؤهل</span>
-                {% endif %}
-              </td>
+                <!-- Eligibility -->
+                <div>
+                  {% if a.eligible_auto %}
+                    <span class="chip ok">مؤهل</span>
+                  {% else %}
+                    <span class="chip bad">غير مؤهل</span>
+                  {% endif %}
+                </div>
 
-              <td>
-                <div class="meta">ملف: <b>{{ a.file_score|default:"—" }}</b></div>
-                <div class="meta">مقابلة: <b>{{ a.interview_score|default:"—" }}</b></div>
-                <div class="meta">مجموع: <b>{{ a.total_score|default:"—" }}</b></div>
-              </td>
+                <!-- Scores (يعرض 0 طبيعي، و— فقط إذا None) -->
+                <div class="scoresBox">
+                  <div class="scoreLine">ملف:
+                    <span class="scoreVal">{% if a.file_score is None %}—{% else %}{{ a.file_score }}{% endif %}</span>
+                  </div>
+                  <div class="scoreLine">مقابلة:
+                    <span class="scoreVal">{% if a.interview_score is None %}—{% else %}{{ a.interview_score }}{% endif %}</span>
+                  </div>
+                  <div class="scoreLine">مجموع:
+                    <span class="scoreVal">{% if a.total_score is None %}—{% else %}{{ a.total_score }}{% endif %}</span>
+                  </div>
+                </div>
 
-              <td>
-                <a class="btn solid openBtn" href="{% url 'nominations:application_detail' a.pk %}">فتح</a>
-              </td>
-            </tr>
-          {% empty %}
-            <tr>
-              <td colspan="6" style="padding:14px; color:var(--mut); font-weight:600;">
-                لا توجد نتائج.
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+                <!-- Action -->
+                <div class="actBox">
+                  {% if forloop.counter == 1 %}
+                    <div class="topBadge t1">🏆 TOP 1</div>
+                  {% elif forloop.counter == 2 %}
+                    <div class="topBadge t2">🥈 TOP 2</div>
+                  {% elif forloop.counter == 3 %}
+                    <div class="topBadge t3">🥉 TOP 3</div>
+                  {% endif %}
+
+                  <a class="btn solid openBtn" href="{% url 'nominations:application_detail' a.pk %}">فتح</a>
+                </div>
+
+              </div>
+
+            {% endfor %}
+          </div>
+        </details>
+      {% empty %}
+        <div style="padding:14px; color:var(--mut); font-weight:800;">
+          لا توجد نتائج.
+        </div>
+      {% endfor %}
+
     </div>
 
     <!-- Pagination -->
@@ -689,12 +959,12 @@
 
 </div>
 
-<!-- ✅ Modal HTML -->
+<!-- ✅ Modal 1: Clear Nominations -->
 <div class="modalBack" id="clearNomModal" aria-hidden="true">
-  <div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="mTitle">
-    <div class="modalHead">
+  <div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="mTitle1">
+    <div class="modalHead headDanger">
       <div>
-        <h3 class="modalTitle" id="mTitle">تأكيد إلغاء الترشيحات</h3>
+        <h3 class="modalTitle" id="mTitle1">تأكيد إلغاء الترشيحات</h3>
         <div class="modalSub">هل أنت متأكد من إلغاء <b>جميع الترشيحات</b> ضمن الفلاتر الحالية؟</div>
       </div>
       <button class="xBtn" type="button" id="closeClearNomModal" aria-label="إغلاق">✕</button>
@@ -706,9 +976,6 @@
         <br>
         (لن يتم حذف أي بيانات — فقط تغيير الحالة).
       </div>
-      <div class="meta" style="margin:0;">
-        إذا كنت تريد استهداف مجموعة مختلفة، غيّر الفلاتر أولًا ثم نفّذ الإلغاء.
-      </div>
     </div>
 
     <div class="modalFoot">
@@ -718,8 +985,55 @@
   </div>
 </div>
 
+<!-- ✅ Modal 2: Recompute Eligibility -->
+<div class="modalBack" id="recomputeEligModal" aria-hidden="true">
+  <div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="mTitle2">
+    <div class="modalHead headInfo">
+      <div>
+        <h3 class="modalTitle" id="mTitle2">تأكيد إعادة احتساب الأهلية</h3>
+        <div class="modalSub">
+          سيتم إعادة احتساب الأهلية <b>لجميع الطلبات</b>
+          {% if track %} داخل قسم: <b>{{ track }}</b>{% endif %}.
+        </div>
+      </div>
+      <button class="xBtn" type="button" id="closeRecomputeEligModal" aria-label="إغلاق">✕</button>
+    </div>
+
+    <div class="modalBody">
+      <div class="infoBox">
+        ✅ هذا الإجراء مفيد بعد الاستيراد من Excel أو تعديل سنوات الخبرة/الوظيفة الحالية.
+        <br>
+        لن يتم حذف أي بيانات — فقط تحديث حقول الأهلية.
+      </div>
+    </div>
+
+    <div class="modalFoot">
+      <button class="btn" type="button" id="cancelRecomputeElig">إلغاء</button>
+      <button class="btn info solid" type="button" id="confirmRecomputeElig">موافق، إعادة الاحتساب</button>
+    </div>
+  </div>
+</div>
+
 <script>
   (function(){
+    // ---------------------------
+    // ✅ Global open/close all groups
+    // ---------------------------
+    const openAll = document.getElementById("openAllGroups");
+    const closeAll = document.getElementById("closeAllGroups");
+    function allGroups(){ return Array.from(document.querySelectorAll("details.jsGroup")); }
+
+    if(openAll){
+      openAll.addEventListener("click", function(){
+        allGroups().forEach(d => d.open = true);
+      });
+    }
+    if(closeAll){
+      closeAll.addEventListener("click", function(){
+        allGroups().forEach(d => d.open = false);
+      });
+    }
+
     // ---------------------------
     // Clear nominations modal
     // ---------------------------
@@ -740,14 +1054,11 @@
       modal.setAttribute("aria-hidden","true");
       if(openBtn) openBtn.focus();
     }
-
     if(openBtn && modal && form){
       openBtn.addEventListener("click", openModal);
       if(closeBtn) closeBtn.addEventListener("click", closeModal);
       if(cancelBtn) cancelBtn.addEventListener("click", closeModal);
-      if(confirmBtn){
-        confirmBtn.addEventListener("click", function(){ form.submit(); });
-      }
+      if(confirmBtn) confirmBtn.addEventListener("click", function(){ form.submit(); });
       modal.addEventListener("click", function(e){ if(e.target === modal) closeModal(); });
       document.addEventListener("keydown", function(e){
         if(e.key === "Escape" && modal.classList.contains("show")) closeModal();
@@ -755,45 +1066,102 @@
     }
 
     // ---------------------------
-    // ✅ Quick filters + top=1 links (safe QS handling)
+    // Recompute eligibility modal
+    // ---------------------------
+    const openEligBtn = document.getElementById("openRecomputeEligModal");
+    const eligModal = document.getElementById("recomputeEligModal");
+    const closeEligBtn = document.getElementById("closeRecomputeEligModal");
+    const cancelEligBtn = document.getElementById("cancelRecomputeElig");
+    const confirmEligBtn = document.getElementById("confirmRecomputeElig");
+    const eligForm = document.getElementById("recomputeEligForm");
+
+    function openElig(){
+      eligModal.classList.add("show");
+      eligModal.setAttribute("aria-hidden","false");
+      if(confirmEligBtn) confirmEligBtn.focus();
+    }
+    function closeElig(){
+      eligModal.classList.remove("show");
+      eligModal.setAttribute("aria-hidden","true");
+      if(openEligBtn) openEligBtn.focus();
+    }
+    if(openEligBtn && eligModal && eligForm){
+      openEligBtn.addEventListener("click", openElig);
+      if(closeEligBtn) closeEligBtn.addEventListener("click", closeElig);
+      if(cancelEligBtn) cancelEligBtn.addEventListener("click", closeElig);
+      if(confirmEligBtn) confirmEligBtn.addEventListener("click", function(){ eligForm.submit(); });
+      eligModal.addEventListener("click", function(e){ if(e.target === eligModal) closeElig(); });
+      document.addEventListener("keydown", function(e){
+        if(e.key === "Escape" && eligModal.classList.contains("show")) closeElig();
+      });
+    }
+
+    // ---------------------------
+    // Quick filters + top=1 links
     // ---------------------------
     const links = document.querySelectorAll(".jsQ");
-    if(!links.length) return;
-
     function buildUrl(quick, top){
-      // start from current location (preserves all filters)
       const u = new URL(window.location.href);
-
-      // remove page when switching views
       u.searchParams.delete("page");
 
-      // quick
-      if(quick === null || quick === undefined || quick === ""){
-        u.searchParams.delete("quick");
-      }else{
-        u.searchParams.set("quick", quick);
-      }
+      if(!quick){ u.searchParams.delete("quick"); }
+      else{ u.searchParams.set("quick", quick); }
 
-      // top toggle
-      if(top === "1"){
-        u.searchParams.set("top", "1");
-      }else{
-        u.searchParams.delete("top");
-      }
+      if(top === "1"){ u.searchParams.set("top","1"); }
+      else{ u.searchParams.delete("top"); }
 
       return u.toString();
     }
-
     links.forEach(a => {
-      const quick = a.getAttribute("data-quick");
-      const top = a.getAttribute("data-top");
-
-      // for the "top" button: if top is empty -> remove; else set 1
-      // note: we set data-top="" when we want remove
+      const quick = a.getAttribute("data-quick") || "";
+      const top = a.getAttribute("data-top") || "";
       const topVal = (top === "1") ? "1" : "";
-
       a.setAttribute("href", buildUrl(quick, topVal));
     });
+
+    // ---------------------------
+    // ✅ Search inside each group
+    // ---------------------------
+    function norm(s){
+      return (s || "")
+        .toString()
+        .toLowerCase()
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    const groups = document.querySelectorAll("details[data-group]");
+    groups.forEach(details => {
+      const input = details.querySelector(".jsGroupSearch");
+      const hint = details.querySelector(".jsGroupHint");
+      const rows = Array.from(details.querySelectorAll(".jsRow"));
+
+      if(!input || !rows.length) return;
+
+      function apply(){
+        const q = norm(input.value);
+        let shown = 0;
+
+        rows.forEach(r => {
+          const hay = norm(r.getAttribute("data-search"));
+          const ok = !q || hay.includes(q);
+          r.style.display = ok ? "" : "none";
+          if(ok) shown++;
+        });
+
+        if(hint){
+          hint.textContent = q ? `المعروض داخل المدرسة: ${shown} / ${rows.length}` : `عدد الصفوف: ${rows.length}`;
+        }
+      }
+
+      if(hint) hint.textContent = `عدد الصفوف: ${rows.length}`;
+
+      input.addEventListener("input", apply);
+      input.addEventListener("keydown", function(e){
+        if(e.key === "Enter") e.preventDefault();
+      });
+    });
+
   })();
 </script>
 {% endblock %}

@@ -1,10 +1,15 @@
 from __future__ import annotations
 
+from decimal import Decimal, InvalidOperation
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
 
+# ==========================================================
+# Base
+# ==========================================================
 class TimeStampedModel(models.Model):
     created_at = models.DateTimeField(default=timezone.now, editable=False)
     updated_at = models.DateTimeField(auto_now=True)
@@ -13,6 +18,9 @@ class TimeStampedModel(models.Model):
         abstract = True
 
 
+# ==========================================================
+# Candidate
+# ==========================================================
 class Candidate(TimeStampedModel):
     national_id = models.CharField("السجل المدني", max_length=20, unique=True)
     full_name = models.CharField("اسم المتقدم", max_length=255)
@@ -26,9 +34,16 @@ class Candidate(TimeStampedModel):
     candidate_school = models.CharField("مدرسة المتقدم", max_length=255, blank=True, default="")
     candidate_sector = models.CharField("قطاع المتقدم", max_length=255, blank=True, default="")
 
-    admin_experience_text = models.CharField("سبق العمل في الإدارة المدرسية", max_length=255, blank=True, default="")
-    years_manager = models.DecimalField("سنوات عمل مدير", max_digits=6, decimal_places=2, null=True, blank=True)
-    years_deputy = models.DecimalField("سنوات عمل وكيل", max_digits=6, decimal_places=2, null=True, blank=True)
+    admin_experience_text = models.CharField(
+        "سبق العمل في الإدارة المدرسية", max_length=255, blank=True, default=""
+    )
+
+    years_manager = models.DecimalField(
+        "سنوات عمل مدير", max_digits=6, decimal_places=2, null=True, blank=True
+    )
+    years_deputy = models.DecimalField(
+        "سنوات عمل وكيل", max_digits=6, decimal_places=2, null=True, blank=True
+    )
 
     class Meta:
         verbose_name = "مرشح"
@@ -41,9 +56,43 @@ class Candidate(TimeStampedModel):
     def __str__(self) -> str:
         return f"{self.full_name} ({self.national_id})"
 
+    # ✅ Helpers (آمنة) للسنوات حتى لو جاك نص "15,00"
+    @staticmethod
+    def _to_decimal_safe(v: object) -> Decimal:
+        if v is None:
+            return Decimal("0")
+        if isinstance(v, Decimal):
+            return v
+        if isinstance(v, (int, float)):
+            try:
+                return Decimal(str(v))
+            except Exception:
+                return Decimal("0")
 
+        s = str(v).strip()
+        if not s:
+            return Decimal("0")
+
+        # يدعم 15,00 و 15٫00
+        s = s.replace("٫", ".").replace(",", ".")
+        try:
+            return Decimal(s)
+        except (InvalidOperation, ValueError):
+            return Decimal("0")
+
+    @property
+    def years_manager_val(self) -> Decimal:
+        return self._to_decimal_safe(self.years_manager)
+
+    @property
+    def years_deputy_val(self) -> Decimal:
+        return self._to_decimal_safe(self.years_deputy)
+
+
+# ==========================================================
+# Opportunity
+# ==========================================================
 class Opportunity(TimeStampedModel):
-    # ✅ أقسام البوابة (Tracks)
     TRACK_PRINCIPAL = "principal"
     TRACK_DEPUTY = "deputy"
 
@@ -56,12 +105,11 @@ class Opportunity(TimeStampedModel):
     sector = models.CharField("قطاع الفرصة", max_length=255, blank=True, default="")
     job_title = models.CharField("الوظيفة المتقدم عليها", max_length=120, blank=True, default="")
 
-    # ✅ القسم/المسار
     track = models.CharField(
         "قسم الفرصة",
         max_length=20,
         choices=TRACK_CHOICES,
-        default=TRACK_PRINCIPAL,   # ✅ كل بياناتك الحالية تعتبر "مدير" افتراضًا
+        default=TRACK_PRINCIPAL,
         db_index=True,
     )
 
@@ -80,13 +128,10 @@ class Opportunity(TimeStampedModel):
         return self.name
 
 
+# ==========================================================
+# Reasons
+# ==========================================================
 class Reason(models.Model):
-    """
-    مكتبة أسباب جاهزة (اختيار متعددة).
-    type:
-      - POS: أسباب ترشيح
-      - NEG: أسباب عدم ترشيح
-    """
     POS = "POS"
     NEG = "NEG"
     TYPE_CHOICES = [(POS, "ترشيح"), (NEG, "عدم ترشيح")]
@@ -107,6 +152,9 @@ class Reason(models.Model):
         return self.title
 
 
+# ==========================================================
+# Application
+# ==========================================================
 class Application(TimeStampedModel):
     DRAFT = "DRAFT"
     REVIEW = "REVIEW"
@@ -128,8 +176,12 @@ class Application(TimeStampedModel):
         (APPROVED, "معتمد نهائيًا"),
     ]
 
-    candidate = models.ForeignKey(Candidate, on_delete=models.CASCADE, related_name="applications")
-    opportunity = models.ForeignKey(Opportunity, on_delete=models.CASCADE, related_name="applications")
+    candidate = models.ForeignKey(
+        Candidate, on_delete=models.CASCADE, related_name="applications"
+    )
+    opportunity = models.ForeignKey(
+        Opportunity, on_delete=models.CASCADE, related_name="applications"
+    )
 
     status = models.CharField("الحالة", max_length=20, choices=STATUS_CHOICES, default=REVIEW)
 
@@ -175,37 +227,54 @@ class Application(TimeStampedModel):
     def __str__(self) -> str:
         return f"{self.candidate} -> {self.opportunity}"
 
+    # ✅ helper نصوص موحدة
+    @staticmethod
+    def _norm_text(s: str) -> str:
+        return (s or "").strip()
+
     def recompute_eligibility(self):
         """
-        المطلوب:
+        ✅ المطلوب (OR):
         - إذا كان المرشح مدير (حالي) => مؤهل
         - أو إذا سبق له إدارة (سنوات مدير > 0) => مؤهل
-        - أو إذا كان وكيل وسنوات وكالته >= 3 => مؤهل
-        - لا يشترط اجتماع الشروط معًا (OR)
+        - أو إذا سنوات الوكالة >= 3 => مؤهل  ✅ (حتى لو مسماه الحالي ليس وكيل)
         """
-        current = (self.candidate.current_job or "").strip()
+
+        c = self.candidate
+
+        current = self._norm_text(getattr(c, "current_job", ""))
+        admin_exp = self._norm_text(getattr(c, "admin_experience_text", ""))
+
+        years_manager = c.years_manager_val
+        years_deputy = c.years_deputy_val
 
         # Rule 1: مدير حالي OR سبق له إدارة
-        is_current_manager = "مدير" in current
-        was_manager = (self.candidate.years_manager or 0) > 0
+        is_current_manager = ("مدير" in current) or ("مدير" in admin_exp)
+        was_manager = years_manager > Decimal("0")
         self.rule1_manager_or_was = bool(is_current_manager or was_manager)
 
-        # Rule 2: وكيل >= 3 سنوات (فقط إذا هو وكيل)
-        is_deputy = "وكيل" in current
-        self.rule2_deputy_years = bool(is_deputy and ((self.candidate.years_deputy or 0) >= 3))
+        # ✅ Rule 2: سنوات وكيل >= 3 (بدون ربط بالمسمى الحالي)
+        self.rule2_deputy_years = bool(years_deputy >= Decimal("3"))
 
         # ✅ الأهلية: Rule1 OR Rule2
         self.eligible_auto = bool(self.rule1_manager_or_was or self.rule2_deputy_years)
 
     def recompute_total(self):
+        """
+        ✅ استخدام Decimal بدل float لتفادي كسور عشوائية
+        """
         if self.file_score is None and self.interview_score is None:
             self.total_score = None
             return
-        fs = float(self.file_score or 0)
-        ins = float(self.interview_score or 0)
+
+        fs = self.file_score or Decimal("0")
+        ins = self.interview_score or Decimal("0")
         self.total_score = fs + ins
 
 
+# ==========================================================
+# Through
+# ==========================================================
 class ApplicationReason(models.Model):
     application = models.ForeignKey(Application, on_delete=models.CASCADE)
     reason = models.ForeignKey(Reason, on_delete=models.CASCADE)
@@ -221,8 +290,13 @@ class ApplicationReason(models.Model):
         ]
 
 
+# ==========================================================
+# Audit
+# ==========================================================
 class AuditLog(models.Model):
-    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="audit_logs")
+    application = models.ForeignKey(
+        Application, on_delete=models.CASCADE, related_name="audit_logs"
+    )
     action = models.CharField("الإجراء", max_length=120)
     before = models.TextField("قبل", blank=True, default="")
     after = models.TextField("بعد", blank=True, default="")
@@ -239,9 +313,9 @@ class AuditLog(models.Model):
         ]
 
 
-# ==========================================
-# Saved Views (حفظ الفلاتر كقوالب جاهزة)
-# ==========================================
+# ==========================================================
+# Saved Views
+# ==========================================================
 class SavedView(models.Model):
     name = models.CharField("اسم العرض", max_length=120)
     params = models.JSONField("المعلمات", default=dict, blank=True)  # GET params
